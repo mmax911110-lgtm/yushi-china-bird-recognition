@@ -69,7 +69,8 @@ def main():
     if args.test:
         import unittest
         suite = unittest.defaultTestLoader.loadTestsFromNames([
-            "desktop_review.test_routing", "desktop_review.test_backend", "desktop_review.test_gui"])
+            "desktop_review.test_routing", "desktop_review.test_backend", "desktop_review.test_gui",
+            "desktop_review.test_willow6"])
         result = unittest.TextTestRunner(verbosity=2).run(suite)
         return 0 if result.wasSuccessful() else 1
     if args.verify_runtime:

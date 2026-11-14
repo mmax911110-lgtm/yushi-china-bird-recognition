@@ -1,0 +1,5 @@
+desktop_review/gui.py text eol=lf
+desktop_review/backend.py text eol=lf
+desktop_review/willow6.py text eol=lf
+review_assets/willow6_20261115/*.json text eol=lf
+review_assets/willow6_20261115/*.npz binary

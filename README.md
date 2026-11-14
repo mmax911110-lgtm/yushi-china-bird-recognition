@@ -14,7 +14,7 @@ This repository contains the architecture, executable tiling and handoff example
 
 ## Recognition pipeline
 
-This experiment branch also provides an [optional per-bird specialist-review desktop GUI](desktop_review/README.md), launched with `启动相似种复核GUI.cmd` and the separately installed NVIDIA runtime. It keeps the original batch, normal/tiled and dual-BioCLIP results. Willow review is an opt-in frozen experiment; thrush and sparrow reviewers remain inactive. Specialist advice never overwrites the original recognition.
+This experiment branch provides a [per-bird six-willow diagnostic GUI](desktop_review/README.md), launched with `启动相似种复核GUI.cmd` and the separately installed NVIDIA package. Diagnostics are opt-in and use the original dual-BioCLIP features. The original species, boxes, Top5 and acceptance flags remain unchanged; the frozen policy is `no_advice`. The six-species head and portable manifest are included, while large visual weights and the runtime remain separate.
 
 ![Yushi bird detection, cropping, and species recognition with real inference images](media/recognition-pipeline.en.svg)
 

@@ -1,0 +1,175 @@
+{
+  "schema": "willow6-portable-diagnostic-v1",
+  "target_global_ids": [
+    70,
+    126,
+    198,
+    391,
+    473,
+    619
+  ],
+  "target_scientific_names": [
+    "Phylloscopus proregulus",
+    "Phylloscopus inornatus",
+    "Phylloscopus fuscatus",
+    "Phylloscopus coronatus",
+    "Phylloscopus borealis",
+    "Phylloscopus tenellipes"
+  ],
+  "parts": [
+    "bio2",
+    "bio25"
+  ],
+  "threshold": 0.5,
+  "head": {
+    "path": "head.npz",
+    "sha256": "a9bd713295948ca2b86269f046a0195390395bf8eb98f4560c38ede1dd195ab5",
+    "raw_class_order": [
+      42,
+      70,
+      126,
+      198,
+      278,
+      299,
+      391,
+      429,
+      473,
+      583,
+      588,
+      606,
+      615,
+      619,
+      673,
+      690,
+      744,
+      1146,
+      1222,
+      1338
+    ]
+  },
+  "policy": {
+    "kind": "no_advice",
+    "automatic_override": false,
+    "default_enabled": false
+  },
+  "original_package": {
+    "configuration_sha256": "ba8cfea3c6b8c2fe04afedfee07ec1e37d55c07315b0bd3fcf96b0e9c988f7b7",
+    "labels_sha256": "e6be4147603aa0a51a137538feccecda65f2395ef427cda08a6f3e98d0a6a266",
+    "asset_hashes": {
+      "models/detection/detector_reference.pt": "d8be2ba3c7f21c820433c21140438fd6f3c529e4c55f1bb1044099d7db05a00f",
+      "models/detection/bird_background_verifier.pt": "9d9207becf7f8e89709dbc7447b2fc2ea6d9034588e0f0d0e265db65bf87948c",
+      "models/bioclip2/open_clip_model.safetensors": "b7b2bf6fbc95799e42630e394cf95803892ab447c1a8ab629dbc82fbeaf7dfef",
+      "models/bioclip2/open_clip_config.json": "1bf947e96e943fe50efd5c3e26c37f843a2fa3c358967719a68c8a6d17ce68c8",
+      "models/bioclip25/open_clip_model.safetensors": "ac2e37c2f89ef8e6b889176a9a3f418970ad9db15a218bd29e3321e95c46ae97",
+      "models/bioclip25/open_clip_config.json": "4c131846348300c77b5bee06690b0e94ee85ca9ce9a30a853b36084d00dcd25c",
+      "models/species/original_text.npz": "284de5e20e8295de788323135bb36c1ce7edaf9935878884ae93a8bb65ed279f",
+      "models/species/adapted_head.npz": "4278f9698ffa2bf5531fc6364767ac19486966165eac76f087b4df474daf822c",
+      "models/species/negative_text.npz": "ebf3ea8aa8875b0d395245d7d9a9e803e33b3aa29235315f2dc3bb84991fbaed",
+      "models/species/heads_p.npz": "5e57782dc234362f9f4027ff654f8512741ddd5b556cb4bfbf6b92f6b342b8ea",
+      "configs/china_labels.json": "e6be4147603aa0a51a137538feccecda65f2395ef427cda08a6f3e98d0a6a266"
+    }
+  },
+  "encoder_contracts": {
+    "bio2": {
+      "assets": {
+        "configs/china_labels.json": "e6be4147603aa0a51a137538feccecda65f2395ef427cda08a6f3e98d0a6a266",
+        "configs/recognizer.json": "ba8cfea3c6b8c2fe04afedfee07ec1e37d55c07315b0bd3fcf96b0e9c988f7b7",
+        "models/bioclip2/open_clip_config.json": "1bf947e96e943fe50efd5c3e26c37f843a2fa3c358967719a68c8a6d17ce68c8",
+        "models/bioclip2/open_clip_model.safetensors": "b7b2bf6fbc95799e42630e394cf95803892ab447c1a8ab629dbc82fbeaf7dfef",
+        "models/bioclip25/open_clip_config.json": "4c131846348300c77b5bee06690b0e94ee85ca9ce9a30a853b36084d00dcd25c",
+        "models/bioclip25/open_clip_model.safetensors": "ac2e37c2f89ef8e6b889176a9a3f418970ad9db15a218bd29e3321e95c46ae97",
+        "models/detection/bird_background_verifier.pt": "9d9207becf7f8e89709dbc7447b2fc2ea6d9034588e0f0d0e265db65bf87948c",
+        "models/detection/detector_reference.pt": "d8be2ba3c7f21c820433c21140438fd6f3c529e4c55f1bb1044099d7db05a00f",
+        "models/species/adapted_head.npz": "4278f9698ffa2bf5531fc6364767ac19486966165eac76f087b4df474daf822c",
+        "models/species/heads_p.npz": "5e57782dc234362f9f4027ff654f8512741ddd5b556cb4bfbf6b92f6b342b8ea",
+        "models/species/negative_text.npz": "ebf3ea8aa8875b0d395245d7d9a9e803e33b3aa29235315f2dc3bb84991fbaed",
+        "models/species/original_text.npz": "284de5e20e8295de788323135bb36c1ce7edaf9935878884ae93a8bb65ed279f"
+      },
+      "batch_size": 4,
+      "dimension": 768,
+      "encoder": "bio2",
+      "encoder_source_sha256": "393ddf21ba53d4877021053fe9b4fcc0c44760e64ebec4f34af3b0b19d2c3456",
+      "kind": "bioclip2",
+      "normalization_before_storage": "original encoder BF16 output L2, then float32",
+      "numeric_mode": "cuda BF16 autocast, normalize BF16 before FP32 storage",
+      "preprocessing": {
+        "interpolation": "bicubic",
+        "mean": [
+          0.48145466,
+          0.4578275,
+          0.40821073
+        ],
+        "resize_mode": "shortest",
+        "std": [
+          0.26862954,
+          0.26130258,
+          0.27577711
+        ]
+      },
+      "stored_dtype": "float32"
+    },
+    "bio25": {
+      "assets": {
+        "configs/china_labels.json": "e6be4147603aa0a51a137538feccecda65f2395ef427cda08a6f3e98d0a6a266",
+        "configs/recognizer.json": "ba8cfea3c6b8c2fe04afedfee07ec1e37d55c07315b0bd3fcf96b0e9c988f7b7",
+        "models/bioclip2/open_clip_config.json": "1bf947e96e943fe50efd5c3e26c37f843a2fa3c358967719a68c8a6d17ce68c8",
+        "models/bioclip2/open_clip_model.safetensors": "b7b2bf6fbc95799e42630e394cf95803892ab447c1a8ab629dbc82fbeaf7dfef",
+        "models/bioclip25/open_clip_config.json": "4c131846348300c77b5bee06690b0e94ee85ca9ce9a30a853b36084d00dcd25c",
+        "models/bioclip25/open_clip_model.safetensors": "ac2e37c2f89ef8e6b889176a9a3f418970ad9db15a218bd29e3321e95c46ae97",
+        "models/detection/bird_background_verifier.pt": "9d9207becf7f8e89709dbc7447b2fc2ea6d9034588e0f0d0e265db65bf87948c",
+        "models/detection/detector_reference.pt": "d8be2ba3c7f21c820433c21140438fd6f3c529e4c55f1bb1044099d7db05a00f",
+        "models/species/adapted_head.npz": "4278f9698ffa2bf5531fc6364767ac19486966165eac76f087b4df474daf822c",
+        "models/species/heads_p.npz": "5e57782dc234362f9f4027ff654f8512741ddd5b556cb4bfbf6b92f6b342b8ea",
+        "models/species/negative_text.npz": "ebf3ea8aa8875b0d395245d7d9a9e803e33b3aa29235315f2dc3bb84991fbaed",
+        "models/species/original_text.npz": "284de5e20e8295de788323135bb36c1ce7edaf9935878884ae93a8bb65ed279f"
+      },
+      "batch_size": 2,
+      "dimension": 1024,
+      "encoder": "bio25",
+      "encoder_source_sha256": "393ddf21ba53d4877021053fe9b4fcc0c44760e64ebec4f34af3b0b19d2c3456",
+      "kind": "bioclip25",
+      "normalization_before_storage": "original encoder BF16 output L2, then float32",
+      "numeric_mode": "cuda BF16 autocast, normalize BF16 before FP32 storage",
+      "preprocessing": {
+        "interpolation": "bicubic",
+        "mean": [
+          0.48145466,
+          0.4578275,
+          0.40821073
+        ],
+        "resize_mode": "shortest",
+        "std": [
+          0.26862954,
+          0.26130258,
+          0.27577711
+        ]
+      },
+      "stored_dtype": "float32"
+    }
+  },
+  "core_sources_sha256": {
+    "app/desktop_review/backend.py": "4945269c2acf62ff1eda3558a083117f4dc46f2a004d4074c02e3ee3912e9447",
+    "app/engine.py": "803a7dd4c8737c57ca20236ee101604005cf35a493b561e4538d1cfedecc702e",
+    "app/gui.py": "dc33a1df5c4eee25af2c348a3d4a17df41fdbad8861e1c83ae604e2ce1351186",
+    "app/inference/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app/inference/bird_candidate_verifier.py": "246bb91859f0083882de77e8bfba6500c5caf5903a1a6938a52ddfffd912e696",
+    "app/inference/classifier.py": "ffd73c41b05022572b45908617c651d2e4d55440f4938dbea8c8d2b8e3767db0",
+    "app/inference/detector.py": "7fe558779c324d1bfba90499b4c14e4fb21989d8b82eed28ab6052009f9928b2",
+    "app/inference/encoders.py": "393ddf21ba53d4877021053fe9b4fcc0c44760e64ebec4f34af3b0b19d2c3456",
+    "app/inference/engine_n.py": "edfced7fc5c2647985420435b280c3b9b93cb60e203f1de91db42d4dee5012a7",
+    "app/inference/head_p.py": "a49a70eea96eb2e35dbc8a883a79aecd3ed6948d667169d3769a1a3912ca13d8",
+    "app/inference/models_e.py": "49fee905f2bb6f94607ca482addc3de9094d62c7cd98949881258766af9f57fc",
+    "app/inference/tiling.py": "f80b8910c08914666f3b3b44dcff975f560f99d307743123d3b2d08c22942caa"
+  },
+  "runtime_module_sha256": "23878f3dcc94355b8e6ae749c6f2bdb2fc395eb503f9add6ca02be10aaef6471",
+  "provenance": {
+    "frozen_evaluation_sha256": "c81f194fb054785401ca71e341dbd8f280a04a76863f593777ab06691c50adbe",
+    "advice_selection_sha256": "6d3e9cb9f7cc41eba95f423ea06ce1fdb1d8631f83e8e7536b2dcf5cef0b40da",
+    "training_plan_sha256": "72ec53c1ad6528d40a79d9d41f82accc35c5afb0238c30f5acef8c322ae253d6",
+    "training_model_source_sha256": "8d632117c43c5b77e4a76cca0748dfbfab9a0da26ee41bd7f87700c06437df5f",
+    "validated_inference_source_sha256": "39f5ce7d173cc3e2484bed2c7347f55fe4a53c3841b96a2b537e5b2733e8fae8",
+    "validated_replay_function_sha256": "d35b0a1b78ac4f94b007dde83981faf2d6a9535098e2b9722964fa2cf5084fd1"
+  },
+  "training_data_required_at_runtime": false,
+  "head_metadata_paths_are_unused_historical_provenance": true
+}

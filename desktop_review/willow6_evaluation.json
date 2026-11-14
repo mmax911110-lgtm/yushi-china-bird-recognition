@@ -1,0 +1,48 @@
+{
+  "schema": "willow6-evaluation-summary-v1",
+  "target_global_ids": [
+    70,
+    126,
+    198,
+    391,
+    473,
+    619
+  ],
+  "fixed_source_counts": {
+    "train": 1103,
+    "val": 208,
+    "test": 281
+  },
+  "effective_counts": {
+    "train": 1030,
+    "val": 182,
+    "test": 251
+  },
+  "six_target_images": 135,
+  "main_correct_target": 85,
+  "diagnostic_correct_target": 108,
+  "outgroup_images": 116,
+  "main_false_target": 51,
+  "diagnostic_false_target": 24,
+  "mapped7_images": 251,
+  "main_mapped7_correct": 150,
+  "diagnostic_mapped7_correct": 200,
+  "mapped7_corrected": 60,
+  "mapped7_harmed": 10,
+  "old_R2_common4_target_correct": 77,
+  "new_head_common4_target_correct": 71,
+  "common4_target_images": 87,
+  "borealoides_outgroup_false_target": 10,
+  "borealoides_outgroup_images": 10,
+  "policy_kind": "no_advice",
+  "automatic_override": false,
+  "validation_safe_rules": 0,
+  "validation_rules_tested": 648,
+  "head_sha256": "a9bd713295948ca2b86269f046a0195390395bf8eb98f4560c38ede1dd195ab5",
+  "frozen_data_manifest_sha256": "d703063a20f7f67ccaf18879fea3892ade346e4b54687490b6d1b2f2f1bad91f",
+  "frozen_evaluation_sha256": "c81f194fb054785401ca71e341dbd8f280a04a76863f593777ab06691c50adbe",
+  "test_scores_sha256": "b71ca5c6d52611d9b1b06b91bcdf0a87b43d196a5f01b568ff066cfe92ee0f29",
+  "scope": "Frozen focal-crop species test; not all-instance detection recall. No-advice identity is not classifier improvement.",
+  "test_used_for_reselection": false,
+  "photographs_or_feature_arrays_included": false
+}

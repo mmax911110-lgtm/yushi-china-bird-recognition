@@ -1,4 +1,4 @@
-"""Full photo application with an independent, default-off review panel."""
+"""Full photo GUI with frozen six-species diagnostics, default off."""
 from __future__ import annotations
 
 import importlib.util
@@ -40,6 +40,36 @@ def matching_review_row(box, rows):
     return row
 
 
+def diagnostic_lines(box, row, review):
+    """Present this crop's diagnostic without changing any original bird fields."""
+    info = box.get("species_info", {})
+    name = info.get("common_name") or info.get("name") or "鸟"
+    state = "已确认" if info.get("accepted") else "种类未确认"
+    lines = ["原第一候选：" + str(name) + "（" + state + "）"]
+    if row is None:
+        lines.append(review.get("message") or "未取得与这只鸟唯一对应的复核记录。")
+    elif row.get("status") == "disabled":
+        lines.append("本批专项诊断已关闭。")
+    elif isinstance(row.get("diagnostic"), dict):
+        value = row["diagnostic"]
+        if value.get("rejected_as_OTHER") or value.get("global_id") == -1:
+            lines.append("专项诊断：组外或无法确认（OTHER）")
+        else:
+            label = value.get("common_name") or value.get("scientific_name") or "未确定"
+            lines.append("专项诊断：" + str(label))
+            if value.get("scientific_name"):
+                lines.append(str(value["scientific_name"]))
+        mass, confidence = value.get("target_probability_mass"), value.get("conditional_confidence")
+        if mass is not None:
+            lines.append(f"六种目标总分：{float(mass):.3f}")
+        if confidence is not None and not value.get("rejected_as_OTHER"):
+            lines.append(f"专项组内分数：{float(confidence):.3f}（不是原模型置信度）")
+    else:
+        lines.append(str(row.get("reason") or review.get("message") or "专项诊断不可用，原结果保留。"))
+    lines.append("独立实验诊断仅作参考；原种名、Top5和确认状态保留。")
+    return lines
+
+
 class ReviewApplication:
     """Bind the shipped BirdApplication at runtime, retaining its complete UI."""
     def __new__(cls, window, package_root, **kwargs):
@@ -53,20 +83,21 @@ class ReviewApplication:
                  engine_factory=None, saver=None, synthetic=False):
         self.research_root = Path(research_root).resolve()
         self.review_enabled = tk.BooleanVar(master=window, value=False)
-        self.review_text = tk.StringVar(master=window, value="复核默认关闭；原识别结果保留。")
+        self.review_text = tk.StringVar(master=window, value="六种柳莺专项诊断默认关闭；开启后原识别结果仍保留。")
+        self.review_summary = tk.StringVar(master=window, value="六种专项：默认关闭，开启后独立显示诊断。")
         self.batch_review_enabled = False
         self.backend = None
         if engine_factory is None or saver is None:
             if __package__:
-                from .backend import ReviewBackend
+                from .willow6 import Willow6Backend as ReviewBackend
             else:
-                from backend import ReviewBackend
+                from willow6 import Willow6Backend as ReviewBackend
             self.backend = ReviewBackend(package_root, self.research_root, output_root)
             engine_factory = engine_factory or self.backend.factory
             saver = saver or self.backend.save
         super().__init__(window, package_root, engine_factory=engine_factory, saver=saver,
                          output_root=output_root, synthetic=synthetic)
-        window.title(window.title() + " · 独立相似鸟复核")
+        window.title(window.title() + " · 六种柳莺独立复核")
 
     def make_logger(self):
         folder = self.output_root / "logs"
@@ -89,17 +120,26 @@ class ReviewApplication:
                 widget.configure(wraplength=260)
         tools = ttk.Frame(settings)
         tools.grid(row=2, column=2, columnspan=3, sticky="w", pady=(3, 0))
-        self.review_toggle = ttk.Checkbutton(tools, text="相似鸟复核（实验建议，默认关闭）",
+        self.review_toggle = ttk.Checkbutton(tools, text="六种柳莺独立诊断（默认关闭）",
                                              variable=self.review_enabled)
         self.review_toggle.pack(side="left")
         ttk.Style(self.window).configure("Review.TButton", padding=(7, 0), font=("Microsoft YaHei UI", 9))
         self.review_flow_button = ttk.Button(tools, text="复核流程 / 模块状态", style="Review.TButton",
                                              command=self.show_review_flow)
         self.review_flow_button.pack(side="left", padx=(8, 0))
-        self.review_label = ttk.Label(self.candidate_label.master, textvariable=self.review_text,
+        self.review_summary_label = ttk.Label(self.bird_tree.master.master, textvariable=self.review_summary,
+                                               wraplength=350, justify="left", foreground="#805500")
+        self.review_summary_label.pack(before=self.bird_tree.master, fill="x", pady=(0, 5))
+        self.review_summary_label.bind("<Configure>", lambda e: self.review_summary_label.configure(wraplength=max(120, e.width-8)))
+        self.review_frame = ttk.LabelFrame(self.candidate_label.master, text="六种柳莺 · 独立复核", padding=(8, 5))
+        self.review_frame.pack(before=self.candidate_label, fill="x", pady=(8, 7))
+        self.review_label = ttk.Label(self.review_frame, textvariable=self.review_text,
                                       wraplength=350, justify="left", foreground="#805500")
-        self.review_label.pack(fill="x", pady=(10, 6))
+        self.review_label.pack(fill="x", pady=(2, 4))
         self.review_label.bind("<Configure>", lambda e: self.review_label.configure(wraplength=max(120, e.width - 8)))
+        self.review_report_button = ttk.Button(self.review_frame, text="打开逐鸟复核报告", style="Review.TButton",
+                                               command=self.open_review_report)
+        self.review_report_button.pack(anchor="w", pady=(2, 3))
 
     def controls(self, busy):
         super().controls(busy)
@@ -115,12 +155,14 @@ class ReviewApplication:
 
     def clear_birds(self):
         super().clear_birds()
-        self.review_text.set("选择一只鸟查看独立复核；原表格和前五候选保持。")
+        self.review_text.set("选择一只鸟查看六种柳莺独立诊断；原表格和前五候选保持。")
+        self.review_summary.set("六种专项：等待识别；原结果保留。")
 
     def show_job(self, key):
         super().show_job(key)
         if self.current_result and not self.current_result.get("boxes"):
             self.review_text.set("没有最终鸟框可供复核；复核不会删除鸟框或把组外等同无鸟。")
+            self.review_summary.set("没有最终鸟框可供专项诊断。")
 
     def select_bird(self, event=None):
         super().select_bird(event)
@@ -130,55 +172,40 @@ class ReviewApplication:
         box = self.current_result["boxes"][int(chosen[0])]
         review = self.current_result.get("similar_species_review", {})
         row = matching_review_row(box, review.get("rows", []))
-        lines = ["独立复核 · 第 " + str(int(chosen[0]) + 1) + " 只（不改原判）"]
-        info = box.get("species_info", {})
-        lines.append("原判：" + str(info.get("display_name") or info.get("common_name") or info.get("name") or "待确认"))
-        if row is None:
-            lines.append(review.get("message") or "未取得可唯一关联到此鸟的复核记录。")
-        else:
-            names = {"disabled": "本批复核关闭", "not_supported": "N 对照不支持此复核",
-                     "no_advice": "该组未启用建议", "group_inactive_no_advice": "该组未启用建议",
-                     "not_enabled": "该组未启用建议", "not_triggered": "未触发相似鸟复核",
-                     "invalid_input": "输入无法安全关联，保持原判", "routed": "进入独立实验复核",
-                     "not_routed": "未进入专项复核", "group_conflict": "多个组冲突，弃权", "conflict": "多个组冲突，弃权",
-                     "reviewer_abstained": "专家弃权", "advice": "独立建议", "suggestion": "独立建议",
-                     "outgroup": "专项判断为当前组外", "uncertain": "已复核，建议证据不足",
-                     "unavailable": "复核不可用，保留原结果", "agrees": "复核同意原判"}
-            state = row.get("status", row.get("reason", review.get("status", "")))
-            lines.append(names.get(state, str(state)))
-            if row.get("group_label") or row.get("group_id"):
-                lines.append("相似组：" + str(row.get("group_label") or row["group_id"]))
-            if row.get("reason"):
-                lines.append(str(row["reason"]))
-            if row.get("proposal_common_name") or row.get("proposal_scientific_name"):
-                lines.append("建议：" + str(row.get("proposal_common_name") or row["proposal_scientific_name"]))
-                if row.get("proposal_scientific_name"):
-                    lines.append(str(row["proposal_scientific_name"]))
-                if row.get("conditional_confidence") is not None:
-                    lines.append(f"组内条件分数 {float(row['conditional_confidence']):.3f}")
-                if row.get("group_mass") is not None:
-                    lines.append(f"组目标分数质量 {float(row['group_mass']):.3f}；不等于全词表置信度。")
-        lines.append("OTHER 仅表示当前相似组外；保留此鸟框、原候选和确认状态。")
+        lines = ["第 " + str(int(chosen[0]) + 1) + " 只鸟"] + diagnostic_lines(box, row, review)
         self.review_text.set("\n".join(lines))
+        summary = next((line for line in lines if line.startswith("专项诊断：")), None)
+        if summary:
+            self.review_summary.set("第 " + str(int(chosen[0])+1) + " 只 · " + summary + "\n独立参考，原判保留。")
+        else:
+            self.review_summary.set("第 " + str(int(chosen[0])+1) + " 只 · " + lines[2])
+
+    def open_review_report(self):
+        path = (self.current_result or {}).get("review_html")
+        if path and Path(path).is_file():
+            self.open_path(path)
+        else:
+            self.status.set("完成一次识别后，可打开这张照片的逐鸟独立复核报告。")
 
     def show_review_flow(self):
         window = tk.Toplevel(self.window)
         window.title("复核流程 / 模块状态")
-        window.geometry("730x590")
+        window.geometry("730x610")
         text = tk.Text(window, wrap="word", padx=18, pady=16, font=("Microsoft YaHei UI", 11))
         text.pack(fill="both", expand=True)
         text.insert("1.0", "当前实际流程\n\n原图\n  ↓ 第四版 YOLO：普通整图 / 分块补检\n"
                     "每只鸟分别裁切\n  ↓ 原双 BioCLIP 识别鸟种\n"
-                    "查看第一候选\n  ├─ 未开启复核 → 保留原判\n"
-                    "  ├─ 第一候选不是目标柳莺 → 保留原判\n"
-                    "  └─ 已开启，且第一候选是4种目标柳莺之一 → 柳莺实验复核\n\n"
-                    "复核后\n• 一致：标记复核同意。\n• 看不清、组外或证据不足：弃权，保留原判。\n"
-                    "• 有不同意见且满足原冻结规则：单独显示建议，不自动修改种名。\n"
-                    "• 多个复核组冲突：弃权，保留原判。\n\n"
-                    "模块状态\n• 柳莺：原冻结实验建议，默认关闭；原模型高置信也可以复核。\n"
-                    "• 鸫类 / 麻雀：未启用（no_advice），继续原判。\n"
-                    "• 上一版 N：保留原流程，不运行此复核。\n\n"
-                    "每批开关固定，处理中不可更改。复核不删鸟框，不覆盖原种名、前五候选或确认状态。"
-                    "小鸟和远处的鸟也保留。OTHER 仅指这4种目标柳莺之外，不是没有鸟。")
+                    "  ├─ 原结果：照常显示与保存\n"
+                    "  └─ 开启六种专项诊断：逐鸟复用同次特征，给独立诊断\n\n"
+                    "专项覆盖\n黄腰柳莺、黄眉柳莺、褐柳莺、冕柳莺、极北柳莺、淡脚柳莺。\n"
+                    "输出为六种之一，或组外 / 无法确认（OTHER）。OTHER仍可能是鸟，不删除检测框。\n\n"
+                    "如何查看\n• 在鸟列表中选择一只鸟，查看对应裁图、原第一候选与专项诊断。\n"
+                    "• 两种结果并列；专项与原判不一致时，原判仍保留。\n"
+                    "• 可打开逐鸟复核报告，查看这张照片的全部鸟框。\n\n"
+                    "本轮尚未启用自动改判或相似组分流建议。专项仍可能把原来正确的图判错，"
+                    "所以不覆盖原种名、Top5、分数或确认状态。\n\n"
+                    "专项当前在 NVIDIA GPU 的高精度融合模式下验证。CPU或上一版N继续原识别，"
+                    "专项显示不可用。模型文件缺失或校验失败时也保留原结果。\n\n"
+                    "复核默认关闭，每批开关固定，处理中不可更改。")
         text.configure(state="disabled")
         self.modal_windows.append(window)
