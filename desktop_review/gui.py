@@ -1,4 +1,4 @@
-"""Full photo GUI with frozen six-species diagnostics, default off."""
+"""Per-bird GUI with approved consensus expansion and separate optional diagnostics."""
 from __future__ import annotations
 
 import importlib.util
@@ -8,6 +8,34 @@ from datetime import datetime
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
+
+
+def expansion_flow_text(package_root):
+    """Explain the installed manifest; do not hard-code another experiment's result."""
+    from .expansion import ASSET_FOLDER, default_enabled
+    from .willow6 import read
+    try:
+        manifest = read(Path(package_root) / ASSET_FOLDER / "manifest.json")
+        if not isinstance(manifest, dict):
+            manifest = {}
+    except (OSError, ValueError):
+        manifest = {}
+    approved = default_enabled(package_root)
+    state = ("本版本已通过冻结测试，扩充层已直接接入每只鸟的识别流程。\n" if approved else
+             "本地扩充版本尚未通过验收或文件不完整，请查看模块状态。\n")
+    version = manifest.get("version")
+    if version:
+        state = "版本：" + str(version) + "\n" + state
+    test = manifest.get("fresh_test")
+    if isinstance(test, dict) and all(k in test for k in ("n", "gains", "losses")):
+        state += f"本版本新图测试：{test['n']} 张，纠正 {test['gains']} 张，原对改错 {test['losses']} 张。\n"
+    return ("中国相似鸟种扩充\n\n每只鸟分别裁切 → 原双 BioCLIP 特征 → 原判与扩充层 → 这只鸟的最终候选。\n"
+            + state + "\n原判已经明确：保留原判。\n原判不确定：两路特征各自的小分类头和融合分类头必须一致，"
+            "并达到冻结的验证门槛，才调整候选。意见不一致或证据不足时保留原判。\n"
+            "三个小分类头复用同次双 BioCLIP 特征，不额外运行视觉骨干。\n"
+            "每只鸟独立处理；不会增加、删除或合并鸟框，确认状态仍沿用原流程。\n"
+            "扩充随识别自动运行，无需开启；结果目录同时保存原判和扩充结果供对照。"
+            "分类分数不代表绝对正确率，测试通过也不保证每张新照片都不会改错。\n\n")
 
 
 def load_base_gui(package_root):
@@ -42,7 +70,7 @@ def matching_review_row(box, rows):
 
 def diagnostic_lines(box, row, review):
     """Present this crop's diagnostic without changing any original bird fields."""
-    info = box.get("species_info", {})
+    info = box.get("original_species_info", box.get("species_info", {}))
     name = info.get("common_name") or info.get("name") or "鸟"
     state = "已确认" if info.get("accepted") else "种类未确认"
     lines = ["原第一候选：" + str(name) + "（" + state + "）"]
@@ -82,6 +110,9 @@ class ReviewApplication:
     def __init__(self, window, package_root, *, research_root, output_root,
                  engine_factory=None, saver=None, synthetic=False):
         self.research_root = Path(research_root).resolve()
+        from .expansion import default_enabled
+        self.expansion_approved = default_enabled(package_root)
+        self.expansion_text = tk.StringVar(master=window, value="中国相似鸟种扩充：逐鸟分类，原判保留在结果文件中。")
         self.review_enabled = tk.BooleanVar(master=window, value=False)
         self.review_text = tk.StringVar(master=window, value="六种柳莺专项诊断默认关闭；开启后原识别结果仍保留。")
         self.review_summary = tk.StringVar(master=window, value="六种专项：默认关闭，开启后独立显示诊断。")
@@ -89,15 +120,15 @@ class ReviewApplication:
         self.backend = None
         if engine_factory is None or saver is None:
             if __package__:
-                from .willow6 import Willow6Backend as ReviewBackend
+                from .expansion import ExpansionBackend as ReviewBackend
             else:
-                from willow6 import Willow6Backend as ReviewBackend
+                from expansion import ExpansionBackend as ReviewBackend
             self.backend = ReviewBackend(package_root, self.research_root, output_root)
             engine_factory = engine_factory or self.backend.factory
             saver = saver or self.backend.save
         super().__init__(window, package_root, engine_factory=engine_factory, saver=saver,
                          output_root=output_root, synthetic=synthetic)
-        window.title(window.title() + " · 六种柳莺独立复核")
+        window.title(window.title() + " · 中国相似鸟种扩充")
 
     def make_logger(self):
         folder = self.output_root / "logs"
@@ -127,6 +158,14 @@ class ReviewApplication:
         self.review_flow_button = ttk.Button(tools, text="复核流程 / 模块状态", style="Review.TButton",
                                              command=self.show_review_flow)
         self.review_flow_button.pack(side="left", padx=(8, 0))
+        expansion_tools = ttk.Frame(settings)
+        for widget in settings.winfo_children():
+            if "text" in widget.keys() and str(widget.cget("text")).startswith("分块会在整图检查后"):
+                widget.grid_remove()
+        expansion_tools.grid(row=0, column=2, columnspan=3, sticky="w", pady=(0, 6))
+        expansion_title = "中国相似鸟种扩充：已接入识别流程" if self.expansion_approved else "中国相似鸟种扩充：请检查模块状态"
+        self.expansion_status_label = ttk.Label(expansion_tools, text=expansion_title, foreground="#17654c")
+        self.expansion_status_label.pack(side="left")
         self.review_summary_label = ttk.Label(self.bird_tree.master.master, textvariable=self.review_summary,
                                                wraplength=350, justify="left", foreground="#805500")
         self.review_summary_label.pack(before=self.bird_tree.master, fill="x", pady=(0, 5))
@@ -140,6 +179,9 @@ class ReviewApplication:
         self.review_report_button = ttk.Button(self.review_frame, text="打开逐鸟复核报告", style="Review.TButton",
                                                command=self.open_review_report)
         self.review_report_button.pack(anchor="w", pady=(2, 3))
+        self.expansion_label = ttk.Label(self.candidate_label.master, textvariable=self.expansion_text, wraplength=350, justify="left", foreground="#17654c")
+        self.expansion_label.pack(before=self.candidate_label, fill="x", pady=(4, 6))
+        self.expansion_label.bind("<Configure>", lambda e: self.expansion_label.configure(wraplength=max(120, e.width-8)))
 
     def controls(self, busy):
         super().controls(busy)
@@ -151,15 +193,19 @@ class ReviewApplication:
         self.batch_review_enabled = bool(self.review_enabled.get())
         if self.backend is not None:
             self.backend.set_enabled(self.batch_review_enabled)
+            self.backend.set_expansion_enabled(True)
         super().start_batch()
 
     def clear_birds(self):
         super().clear_birds()
         self.review_text.set("选择一只鸟查看六种柳莺独立诊断；原表格和前五候选保持。")
         self.review_summary.set("六种专项：等待识别；原结果保留。")
+        self.expansion_text.set("选择一只鸟，查看扩充结果及原第一候选。")
 
     def show_job(self, key):
         super().show_job(key)
+        if self.current_result:
+            self.expansion_text.set(self.current_result.get("species_expansion", {}).get("message", "历史结果：没有运行本轮扩充。"))
         if self.current_result and not self.current_result.get("boxes"):
             self.review_text.set("没有最终鸟框可供复核；复核不会删除鸟框或把组外等同无鸟。")
             self.review_summary.set("没有最终鸟框可供专项诊断。")
@@ -170,6 +216,10 @@ class ReviewApplication:
         if not chosen or not self.current_result:
             return
         box = self.current_result["boxes"][int(chosen[0])]
+        expansion = self.current_result.get("species_expansion", {})
+        original = box.get("original_species_info", box["species_info"])
+        current = box["species_info"]
+        self.expansion_text.set("本次候选：" + str(current.get("common_name") or current.get("name")) + "\n原第一候选：" + str(original.get("common_name") or original.get("name")) + "\n" + expansion.get("message", "历史结果：没有运行本轮扩充。"))
         review = self.current_result.get("similar_species_review", {})
         row = matching_review_row(box, review.get("rows", []))
         lines = ["第 " + str(int(chosen[0]) + 1) + " 只鸟"] + diagnostic_lines(box, row, review)
@@ -193,7 +243,8 @@ class ReviewApplication:
         window.geometry("730x610")
         text = tk.Text(window, wrap="word", padx=18, pady=16, font=("Microsoft YaHei UI", 11))
         text.pack(fill="both", expand=True)
-        text.insert("1.0", "当前实际流程\n\n原图\n  ↓ 第四版 YOLO：普通整图 / 分块补检\n"
+        text.insert("1.0", expansion_flow_text(self.package_root) +
+                    "原检测与独立诊断流程\n\n原图\n  ↓ 第四版 YOLO：普通整图 / 分块补检\n"
                     "每只鸟分别裁切\n  ↓ 原双 BioCLIP 识别鸟种\n"
                     "  ├─ 原结果：照常显示与保存\n"
                     "  └─ 开启六种专项诊断：逐鸟复用同次特征，给独立诊断\n\n"
@@ -202,10 +253,10 @@ class ReviewApplication:
                     "如何查看\n• 在鸟列表中选择一只鸟，查看对应裁图、原第一候选与专项诊断。\n"
                     "• 两种结果并列；专项与原判不一致时，原判仍保留。\n"
                     "• 可打开逐鸟复核报告，查看这张照片的全部鸟框。\n\n"
-                    "本轮尚未启用自动改判或相似组分流建议。专项仍可能把原来正确的图判错，"
+                    "六种柳莺独立诊断不参与自动改判或相似组分流。专项仍可能把原来正确的图判错，"
                     "所以不覆盖原种名、Top5、分数或确认状态。\n\n"
                     "专项当前在 NVIDIA GPU 的高精度融合模式下验证。CPU或上一版N继续原识别，"
                     "专项显示不可用。模型文件缺失或校验失败时也保留原结果。\n\n"
-                    "复核默认关闭，每批开关固定，处理中不可更改。")
+                    "中国相似鸟种扩充已接入识别流程，自动运行。六种柳莺独立诊断仍默认关闭；该诊断开关在批次处理中不可更改。")
         text.configure(state="disabled")
         self.modal_windows.append(window)

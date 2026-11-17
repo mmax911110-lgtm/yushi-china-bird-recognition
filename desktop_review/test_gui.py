@@ -34,6 +34,10 @@ def smoke_test(package_root, research_root, output_root):
 
     class Switch:
         enabled = False
+        expansion_enabled = False
+        def set_expansion_enabled(self, value):
+            assert threading.current_thread() is threading.main_thread()
+            self.expansion_enabled = bool(value)
         def set_enabled(self, value):
             assert threading.current_thread() is threading.main_thread()
             self.enabled = bool(value)
@@ -127,6 +131,8 @@ def smoke_test(package_root, research_root, output_root):
         app.review_enabled.set(True)
         app.start_batch()
         assert app.batch_review_enabled and "disabled" in app.review_toggle.state()
+        assert not hasattr(app, "expansion_toggle") and not hasattr(app, "expansion_enabled")
+        assert switch.expansion_enabled is True
         app.review_enabled.set(False)  # Programmatic change cannot affect a running batch.
         app.detection_mode.set("普通整图（更快）")
         pump_until(lambda: not app.busy and len(records) == 2)
@@ -162,6 +168,7 @@ def smoke_test(package_root, research_root, output_root):
         app.start_batch()
         pump_until(lambda: not app.busy and len(records) == 3)
         assert records[-1] == (False, "normal", "selected") and len(engines) == 1
+        assert switch.expansion_enabled is True
         assert "本批专项诊断已关闭" in app.review_text.get()
         app.review_enabled.set(True)
         app.start_batch()
@@ -188,7 +195,7 @@ def smoke_test(package_root, research_root, output_root):
             window.geometry(f"{int(width*app.ui_scale)}x{int(height*app.ui_scale)}")
             window.update()
             bounds = {}
-            for name in ("review_toggle", "review_flow_button", "status_label", "run_button"):
+            for name in ("review_toggle", "review_flow_button", "expansion_status_label", "status_label", "run_button"):
                 widget = getattr(app, name)
                 right = widget.winfo_rootx() - window.winfo_rootx() + widget.winfo_width()
                 bottom = widget.winfo_rooty() - window.winfo_rooty() + widget.winfo_height()
