@@ -1,0 +1,403 @@
+{
+  "schema": "runtime-optimization-verification-v1",
+  "date": "2026-11-19",
+  "scope": "Current first-party deployed runtime; excludes third-party libraries and historical training experiments.",
+  "audit": {
+    "baseline_files": 22,
+    "baseline_lines": 3498,
+    "baseline_functions": 218,
+    "reviewed_baseline_functions": 218,
+    "module_level_review_files": 22
+  },
+  "tested_sources": {
+    "runtime_optimization/engine.py": {
+      "deployment_path": "app/engine.py",
+      "tested_SHA256": "6e67a3257cf1d49e7a3c7cc411bc562eec244daef2eaf0182ef9042af170fcd1",
+      "git_lf_SHA256": "6e67a3257cf1d49e7a3c7cc411bc562eec244daef2eaf0182ef9042af170fcd1"
+    },
+    "desktop_review/gui.py": {
+      "deployment_path": "app/desktop_review/gui.py",
+      "tested_SHA256": "19e19cb1fec8e79d0479f831ede2834a309c04ad08d595a44489fb242a77eed1",
+      "git_lf_SHA256": "19e19cb1fec8e79d0479f831ede2834a309c04ad08d595a44489fb242a77eed1"
+    },
+    "desktop_review/expansion.py": {
+      "deployment_path": "app/desktop_review/expansion.py",
+      "tested_SHA256": "26b33b569e24d12376373139ab2c9e73e5d7450ef59d40479f835b7286157011",
+      "git_lf_SHA256": "26b33b569e24d12376373139ab2c9e73e5d7450ef59d40479f835b7286157011"
+    },
+    "desktop_review/consensus_model.py": {
+      "deployment_path": "app/desktop_review/consensus_model.py",
+      "tested_SHA256": "a3bd38810e7b14b0afe40bf2d3bbdb962a9b5fe5d4db49d47166e89b9c1e4ead",
+      "git_lf_SHA256": "a3bd38810e7b14b0afe40bf2d3bbdb962a9b5fe5d4db49d47166e89b9c1e4ead"
+    },
+    "desktop_review/species_names.py": {
+      "deployment_path": "app/desktop_review/species_names.py",
+      "tested_SHA256": "cdd349c85f52c758fd47e93f0fa6a76ecf8024cfe53331ccb1587af7a686cc7c",
+      "git_lf_SHA256": "cdd349c85f52c758fd47e93f0fa6a76ecf8024cfe53331ccb1587af7a686cc7c"
+    },
+    "desktop_review/species_name_overrides.json": {
+      "tested_SHA256": "1e9fe12e8f26e8273448fb58087747d543432a1d7d46e0b3cf0a46bfab87dc66",
+      "git_lf_SHA256": "8308b8057133d78ff8b74f3c14ae24bcf4aeae176869c235af62b1614c220a29",
+      "note": "JSON CRLF is normalized to LF by Git; decoded data is identical. This is not a model asset change."
+    }
+  },
+  "repository_tests": {
+    "passed": 35,
+    "failed": 0,
+    "CUDA_used": false
+  },
+  "frozen_classifier_regression": {
+    "frozen_164": {
+      "bit_exact": true,
+      "gate_rows": 25,
+      "maximum_probability_error": 0.0,
+      "same_archived_output": true,
+      "top1_changes": 0
+    },
+    "rows_0": true,
+    "rows_1": true,
+    "rows_2": true,
+    "rows_4": true,
+    "rows_16": true,
+    "rows_164": true,
+    "tied_probabilities_and_boundaries": true,
+    "invalid_features_rejected": true,
+    "mutable_feature_input_not_cached": true,
+    "export_preserves_all_fields": true
+  },
+  "classifier_edge_checks": {
+    "bit_exact": true,
+    "layouts": [
+      "strided",
+      "fortran",
+      "readonly",
+      "float64"
+    ],
+    "input_and_model_arrays_unchanged": true,
+    "save_reload_equivalent": true,
+    "nextafter_boundary_combinations": 36,
+    "candidate_sha256": "a3bd38810e7b14b0afe40bf2d3bbdb962a9b5fe5d4db49d47166e89b9c1e4ead",
+    "torch_imported": false
+  },
+  "GPU_known_image_regression": {
+    "complete_weights": {
+      "passed": true,
+      "executions": 12,
+      "bird_instances": 24
+    },
+    "visual_only_weights": {
+      "passed": true,
+      "executions": 12,
+      "bird_instances": 24
+    },
+    "all_arrays_and_per_bird_outputs_exact": true,
+    "not_an_independent_accuracy_test": true
+  },
+  "timings": {
+    "environment": {
+      "GPU": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "torch": "2.11.0+cu128",
+      "numeric_mode": "bf16"
+    },
+    "factory_setup_ms": {
+      "original": 22234.864000000016,
+      "optimized_full": 21361.92579999988,
+      "optimized_visual_only": 16728.63409999991,
+      "scope": "Single sequential observation: engine import, asset SHA verification, device setup and labels; excludes visual model loading and full GUI startup."
+    },
+    "per_encoder_cold_loading": "Not separately and reliably measured; p_encoder_lazy_load_ms=0 is capture-layer preloading, not instantaneous model loading.",
+    "interleaved_ABBAABBA": {
+      "summary": {
+        "before": {
+          "total_median_ms": 11730.190499999935,
+          "tile_selected_median_ms": 2389.0623999998297
+        },
+        "after": {
+          "total_median_ms": 9162.933500000008,
+          "tile_selected_median_ms": 174.38084999980674
+        }
+      },
+      "rows": [
+        {
+          "step": 0,
+          "variant": "before",
+          "total_ms": 13878.810899999735,
+          "selected_calls_ms": [
+            2893.524599999637,
+            3005.8570999999574
+          ],
+          "tile_added": 1,
+          "output_exact": true
+        },
+        {
+          "step": 1,
+          "variant": "after",
+          "total_ms": 9208.574299999782,
+          "selected_calls_ms": [
+            1908.9185000002544,
+            169.35750000038752
+          ],
+          "tile_added": 1,
+          "output_exact": true
+        },
+        {
+          "step": 2,
+          "variant": "after",
+          "total_ms": 9623.745000000326,
+          "selected_calls_ms": [
+            2127.7933000001212,
+            174.70370000000912
+          ],
+          "tile_added": 1,
+          "output_exact": true
+        },
+        {
+          "step": 3,
+          "variant": "before",
+          "total_ms": 11529.228599999897,
+          "selected_calls_ms": [
+            2114.0362999999525,
+            2319.1735000000335
+          ],
+          "tile_added": 1,
+          "output_exact": true
+        },
+        {
+          "step": 4,
+          "variant": "before",
+          "total_ms": 11931.152399999974,
+          "selected_calls_ms": [
+            1923.0907999999545,
+            2458.951299999626
+          ],
+          "tile_added": 1,
+          "output_exact": true
+        },
+        {
+          "step": 5,
+          "variant": "after",
+          "total_ms": 9117.292700000235,
+          "selected_calls_ms": [
+            1857.2613999999703,
+            186.23509999997623
+          ],
+          "tile_added": 1,
+          "output_exact": true
+        },
+        {
+          "step": 6,
+          "variant": "after",
+          "total_ms": 8798.225999999886,
+          "selected_calls_ms": [
+            1737.3459999998886,
+            174.05799999960436
+          ],
+          "tile_added": 1,
+          "output_exact": true
+        },
+        {
+          "step": 7,
+          "variant": "before",
+          "total_ms": 10686.807899999621,
+          "selected_calls_ms": [
+            1756.660699999884,
+            2223.804999999629
+          ],
+          "tile_added": 1,
+          "output_exact": true
+        }
+      ],
+      "scope": "One known tile-added image repeated; not general throughput or accuracy benchmark",
+      "only_device_scheduling_changed": true
+    },
+    "cpu_cached_feature_ms": {
+      "head_rows_1": {
+        "baseline_ms": 0.13636,
+        "candidate_ms": 0.11802,
+        "speedup": 1.1553973902728352,
+        "baseline_peak_traced_bytes": 52224,
+        "candidate_peak_traced_bytes": 48334,
+        "repeats": 31,
+        "inner": 5
+      },
+      "gate_rows_1": {
+        "baseline_ms": 0.18526,
+        "candidate_ms": 0.17884,
+        "speedup": 1.0358980093938717,
+        "baseline_peak_traced_bytes": 49088,
+        "candidate_peak_traced_bytes": 27648,
+        "repeats": 31,
+        "inner": 5
+      },
+      "head_rows_2": {
+        "baseline_ms": 0.28166,
+        "candidate_ms": 0.262,
+        "speedup": 1.0750381679389314,
+        "baseline_peak_traced_bytes": 116360,
+        "candidate_peak_traced_bytes": 116496,
+        "repeats": 31,
+        "inner": 5
+      },
+      "gate_rows_2": {
+        "baseline_ms": 0.25082,
+        "candidate_ms": 0.24814,
+        "speedup": 1.0108003546385105,
+        "baseline_peak_traced_bytes": 122151,
+        "candidate_peak_traced_bytes": 90111,
+        "repeats": 31,
+        "inner": 5
+      },
+      "head_rows_4": {
+        "baseline_ms": 0.33818,
+        "candidate_ms": 0.30506,
+        "speedup": 1.1085688061364978,
+        "baseline_peak_traced_bytes": 231048,
+        "candidate_peak_traced_bytes": 231184,
+        "repeats": 31,
+        "inner": 5
+      },
+      "gate_rows_4": {
+        "baseline_ms": 0.368,
+        "candidate_ms": 0.36486,
+        "speedup": 1.0086060406731348,
+        "baseline_peak_traced_bytes": 209863,
+        "candidate_peak_traced_bytes": 134827,
+        "repeats": 31,
+        "inner": 5
+      },
+      "head_rows_16": {
+        "baseline_ms": 0.66728,
+        "candidate_ms": 0.58038,
+        "speedup": 1.1497294875771047,
+        "baseline_peak_traced_bytes": 820344,
+        "candidate_peak_traced_bytes": 747862,
+        "repeats": 31,
+        "inner": 5
+      },
+      "gate_rows_16": {
+        "baseline_ms": 1.07846,
+        "candidate_ms": 0.9801,
+        "speedup": 1.1003571064177124,
+        "baseline_peak_traced_bytes": 736499,
+        "candidate_peak_traced_bytes": 403747,
+        "repeats": 31,
+        "inner": 5
+      },
+      "head_rows_164": {
+        "baseline_ms": 60.4535,
+        "candidate_ms": 45.46868,
+        "speedup": 1.3295635589157195,
+        "baseline_peak_traced_bytes": 8399128,
+        "candidate_peak_traced_bytes": 7560302,
+        "repeats": 31,
+        "inner": 5
+      },
+      "gate_rows_164": {
+        "baseline_ms": 57.2008,
+        "candidate_ms": 46.39962,
+        "speedup": 1.2327859581608642,
+        "baseline_peak_traced_bytes": 8004340,
+        "candidate_peak_traced_bytes": 4751588,
+        "repeats": 31,
+        "inner": 5
+      },
+      "expanded_boxes_164": {
+        "baseline_ms": 56.823,
+        "candidate_ms": 19.5237,
+        "speedup": 2.9104626684491155,
+        "baseline_peak_traced_bytes": 274692,
+        "candidate_peak_traced_bytes": 271948,
+        "repeats": 31,
+        "inner": 3
+      }
+    },
+    "GUI_drawing_ms": [
+      {
+        "size": [
+          320,
+          240
+        ],
+        "birds": 3,
+        "baseline_median_ms": 32.92550000014671,
+        "candidate_median_ms": 28.33490000011807,
+        "speedup": 1.1620122181482735
+      },
+      {
+        "size": [
+          640,
+          480
+        ],
+        "birds": 3,
+        "baseline_median_ms": 38.249700000051234,
+        "candidate_median_ms": 12.279200000193669,
+        "speedup": 3.114999348446801
+      },
+      {
+        "size": [
+          1920,
+          1080
+        ],
+        "birds": 3,
+        "baseline_median_ms": 49.86709999957384,
+        "candidate_median_ms": 20.401700000093115,
+        "speedup": 2.4442619977426507
+      },
+      {
+        "size": [
+          4000,
+          3000
+        ],
+        "birds": 3,
+        "baseline_median_ms": 117.77890000030311,
+        "candidate_median_ms": 53.43869999978779,
+        "speedup": 2.2040000973221807
+      }
+    ],
+    "sequential_six_case_warm_total_ms": {
+      "original": 66304.9649999989,
+      "optimized": 74571.07319999931,
+      "lite": 74300.93960000068,
+      "scope": "Separate process runs; these totals do not demonstrate overall speedup."
+    }
+  },
+  "GUI_regression": {
+    "species_names": 1343,
+    "wrap_cases": 10744,
+    "pixel_cases": 15,
+    "cache_cases": 31,
+    "installed_and_lite_GUI_passed": true
+  },
+  "visual_only_assets": {
+    "tensor_count": 688,
+    "all_tensor_bytes_unchanged": true,
+    "model_bytes_saved": 1910781752,
+    "no_quantization": true,
+    "original_full_weights_preserved": true
+  },
+  "package_integrity": {
+    "full_files_verified": 25646,
+    "lite_files_verified": 25651
+  },
+  "local_evidence_SHA256": {
+    "classifier_benchmark.json": "66f35c4caaeaf5fcf722f2296c201b836bb85e0457a4db442acc7fec08122ebf",
+    "classifier_edgechecks.json": "27a58fe8b4ccf15908c3bad143f89ea7ae931ba46a89a6573ba8c4a704a1f50f",
+    "gui_annotation_benchmark.json": "350d542192f9398938fa89c58b39e668571d8382e1a58eb0eee6c52d1695f64e",
+    "candidate_comparison.json": "f760a34fe22942f11ac114ddcabc80ed84947a970e655c15a3745c7846a31fa1",
+    "lite_comparison.json": "726dc396aa6b848cb99098580e00983c0eff5cca6f044bc8f69d9c36ce832af1",
+    "transfer_interleaved.json": "e1dded96575c5e4b7a52a74f371c78916b2d50e33312dfcc9afe78a738f5e43d",
+    "coverage_report.json": "b6fe11990047872ac6b9dc4e5c7ed86d2e0d711755995c1b11e4d2d81d861b34",
+    "repository_tests.log": "9cbc08cbedcf9d14f1ca1897e16c9a6448540b8f52d338364980e9eb070978a9",
+    "checks_installed/check.json": "ab2034c3cce9016788e020683e2d3e03d683f3158cc378e368a80a2e7a0814bb",
+    "checks_lite_installed/check.json": "d7383f87fb3fdde19876a6bac7761c73b7b8e9fa2df2d1bcecc3aebc64a471dc",
+    "deployment_receipt.json": "7666c88255adf4f74fd367cb8cef608bfbd18b42a2cace23782f2a2a3b403de9",
+    "lite_deployment_receipt.json": "20479412cc4a5d07fd1a52517cb6384768ca6da05336ea552ff0a8b85b5978bb"
+  },
+  "sources": [
+    "https://github.com/pytorch/tutorials/blob/main/recipes_source/recipes/tuning_guide.py",
+    "https://github.com/mlfoundations/open_clip/blob/main/src/open_clip/model.py",
+    "https://github.com/numpy/numpy/blob/main/numpy/_core/fromnumeric.py",
+    "https://github.com/scipy/scipy/blob/main/scipy/special/_logsumexp.py",
+    "https://github.com/python-pillow/Pillow",
+    "https://github.com/huggingface/safetensors#format"
+  ]
+}

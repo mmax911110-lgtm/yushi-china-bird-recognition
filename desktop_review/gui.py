@@ -7,7 +7,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, filedialog, messagebox
+from .species_names import SpeciesNames, format_species, annotate_species, annotation_font_signature
 
 
 def expansion_flow_text(package_root):
@@ -50,6 +51,14 @@ def load_base_gui(package_root):
     return module
 
 
+def image_file_signature(path):
+    """A change-aware display-cache key, never a model-integrity check."""
+    path = Path(path)
+    stat = path.stat()
+    return (str(path.resolve()), stat.st_dev, stat.st_ino, stat.st_size,
+            stat.st_mtime_ns, stat.st_ctime_ns)
+
+
 def matching_review_row(box, rows):
     """Require a unique, consistent identity; never bind by list position."""
     fi = box.get("species_info", {}).get("feature_index", box.get("feature_index"))
@@ -68,10 +77,10 @@ def matching_review_row(box, rows):
     return row
 
 
-def diagnostic_lines(box, row, review):
+def diagnostic_lines(box, row, review, catalog=None):
     """Present this crop's diagnostic without changing any original bird fields."""
     info = box.get("original_species_info", box.get("species_info", {}))
-    name = info.get("common_name") or info.get("name") or "鸟"
+    name = format_species(info, catalog)
     state = "已确认" if info.get("accepted") else "种类未确认"
     lines = ["原第一候选：" + str(name) + "（" + state + "）"]
     if row is None:
@@ -83,10 +92,8 @@ def diagnostic_lines(box, row, review):
         if value.get("rejected_as_OTHER") or value.get("global_id") == -1:
             lines.append("专项诊断：组外或无法确认（OTHER）")
         else:
-            label = value.get("common_name") or value.get("scientific_name") or "未确定"
+            label = format_species(value, catalog)
             lines.append("专项诊断：" + str(label))
-            if value.get("scientific_name"):
-                lines.append(str(value["scientific_name"]))
         mass, confidence = value.get("target_probability_mass"), value.get("conditional_confidence")
         if mass is not None:
             lines.append(f"六种目标总分：{float(mass):.3f}")
@@ -110,6 +117,10 @@ class ReviewApplication:
     def __init__(self, window, package_root, *, research_root, output_root,
                  engine_factory=None, saver=None, synthetic=False):
         self.research_root = Path(research_root).resolve()
+        self.name_catalog = SpeciesNames(package_root)
+        self.named_preview = None
+        self._show_job_building = False
+        self._named_cache = self._crop_cache = None
         from .expansion import default_enabled
         self.expansion_approved = default_enabled(package_root)
         self.expansion_text = tk.StringVar(master=window, value="中国相似鸟种扩充：逐鸟分类，原判保留在结果文件中。")
@@ -144,6 +155,12 @@ class ReviewApplication:
 
     def build_ui(self):
         super().build_ui()
+        self.bird_tree.heading('bird', text='鸟种 / 第一候选（学名）')
+        self.bird_tree.pack_forget()
+        self.bird_horizontal_scroll = ttk.Scrollbar(self.bird_tree.master, orient='horizontal', command=self.bird_tree.xview)
+        self.bird_horizontal_scroll.pack(side='bottom', fill='x')
+        self.bird_tree.configure(xscrollcommand=self.bird_horizontal_scroll.set)
+        self.bird_tree.pack(side='left', fill='both', expand=True)
         settings = self.mode_combo.master
         for widget in settings.winfo_children():
             if "textvariable" in widget.keys() and str(widget.cget("textvariable")) == str(self.device_text):
@@ -198,37 +215,127 @@ class ReviewApplication:
 
     def clear_birds(self):
         super().clear_birds()
+        self.named_preview = None
+        if not self._show_job_building:
+            self._named_cache = self._crop_cache = None
         self.review_text.set("选择一只鸟查看六种柳莺独立诊断；原表格和前五候选保持。")
         self.review_summary.set("六种专项：等待识别；原结果保留。")
         self.expansion_text.set("选择一只鸟，查看扩充结果及原第一候选。")
 
     def show_job(self, key):
-        super().show_job(key)
+        self._show_job_building = True
+        try:
+            super().show_job(key)
+        finally:
+            self._show_job_building = False
         if self.current_result:
             self.expansion_text.set(self.current_result.get("species_expansion", {}).get("message", "历史结果：没有运行本轮扩充。"))
+            from tkinter import font as tkfont
+            style = ttk.Style(self.window)
+            font_spec = style.lookup(self.bird_tree.cget('style') or 'Treeview', 'font') or 'TkDefaultFont'
+            font = tkfont.Font(root=self.window, font=font_spec)
+            widths = [220]
+            for index, box in enumerate(self.current_result.get('boxes', [])):
+                title = f'{index + 1}. {self.name_catalog.format(box["species_info"])}'
+                self.bird_tree.set(str(index), 'bird', title)
+                widths.append(font.measure(title) + 30)
+            self.bird_tree.column('bird', width=max(widths), minwidth=max(widths), stretch=True)
+            snapshot = self.current_result.get('snapshot')
+            if snapshot and Path(snapshot).is_file():
+                try:
+                    from PIL import Image
+                    boxes = self.current_result.get('boxes', [])
+                    drawing = tuple((b.get('bird_id', ''), tuple(b['xyxy']),
+                                     bool(b['species_info'].get('accepted')),
+                                     float(b['species_info'].get('confidence', 0)),
+                                     self.name_catalog.format(b['species_info'])) for b in boxes)
+                    signature = (image_file_signature(snapshot), drawing, annotation_font_signature())
+                    if self._named_cache is None or self._named_cache[0] != signature:
+                        self._named_cache = None
+                        with Image.open(snapshot) as image:
+                            preview = annotate_species(image, boxes, self.name_catalog)
+                        if image_file_signature(snapshot) != signature[0]:
+                            raise OSError('Snapshot changed while generating its preview')
+                        self._named_cache = (signature, preview)
+                    self.named_preview = self._named_cache[1]
+                    self.preview_source = self.named_preview
+                except Exception:
+                    self._named_cache = None
+                    self.logger.exception('Cannot render scientific names on preview')
+            if self.bird_tree.selection():
+                self.select_bird()
         if self.current_result and not self.current_result.get("boxes"):
             self.review_text.set("没有最终鸟框可供复核；复核不会删除鸟框或把组外等同无鸟。")
             self.review_summary.set("没有最终鸟框可供专项诊断。")
+        self.redraw_preview()
+
+    def redraw_preview(self):
+        # The inherited loader fills preview_source first; render only the
+        # completed scientific-name overlay, not the intermediate old image.
+        if not self._show_job_building:
+            super().redraw_preview()
 
     def select_bird(self, event=None):
-        super().select_bird(event)
+        if self._show_job_building:
+            return
         chosen = self.bird_tree.selection()
         if not chosen or not self.current_result:
             return
         box = self.current_result["boxes"][int(chosen[0])]
+        try:
+            signature = image_file_signature(box['crop_path'])
+            if self._crop_cache is None or self._crop_cache[0] != signature:
+                self._crop_cache = None
+                super().select_bird(event)
+                if self.crop_source is not None and image_file_signature(box['crop_path']) == signature:
+                    self._crop_cache = (signature, self.crop_source)
+            elif self.crop_source is not self._crop_cache[1]:
+                self.crop_source = self._crop_cache[1]
+                self.redraw_crop()
+        except (OSError, TypeError, ValueError, KeyError):
+            self._crop_cache = None
+            super().select_bird(event)
         expansion = self.current_result.get("species_expansion", {})
         original = box.get("original_species_info", box["species_info"])
         current = box["species_info"]
-        self.expansion_text.set("本次候选：" + str(current.get("common_name") or current.get("name")) + "\n原第一候选：" + str(original.get("common_name") or original.get("name")) + "\n" + expansion.get("message", "历史结果：没有运行本轮扩充。"))
+        name = self.name_catalog.format(current)
+        self.crop_caption.set(f'第 {int(chosen[0]) + 1} 只 · {name} · 双击列表可放大裁切')
+        candidates = [f'{i}. {self.name_catalog.format(candidate)}  {float(candidate.get("confidence", 0)):.1%}'
+                      for i, candidate in enumerate(current.get('top5', [])[:5], 1)]
+        note = '已通过种名确认规则。' if current.get('accepted') else '种名待确认；第一候选仅供参考。'
+        taxonomy_note = self.name_catalog.note(current)
+        if taxonomy_note:
+            note += '\n名称提示：' + taxonomy_note
+        self.candidate_text.set(note + '\n' + '\n'.join(candidates))
+        self.expansion_text.set("本次候选：" + name + "\n原第一候选：" + self.name_catalog.format(original) + "\n" + expansion.get("message", "历史结果：没有运行本轮扩充。"))
         review = self.current_result.get("similar_species_review", {})
         row = matching_review_row(box, review.get("rows", []))
-        lines = ["第 " + str(int(chosen[0]) + 1) + " 只鸟"] + diagnostic_lines(box, row, review)
+        lines = ["第 " + str(int(chosen[0]) + 1) + " 只鸟"] + diagnostic_lines(box, row, review, self.name_catalog)
         self.review_text.set("\n".join(lines))
         summary = next((line for line in lines if line.startswith("专项诊断：")), None)
         if summary:
             self.review_summary.set("第 " + str(int(chosen[0])+1) + " 只 · " + summary + "\n独立参考，原判保留。")
         else:
             self.review_summary.set("第 " + str(int(chosen[0])+1) + " 只 · " + lines[2])
+
+    def save_annotated(self):
+        if self.named_preview is None:
+            return super().save_annotated()
+        destination = filedialog.asksaveasfilename(parent=self.window, title='另存标框照片', defaultextension='.png',
+            initialfile=Path(self.jobs[self.current_id]['path']).stem + '_识别结果.png', filetypes=[('PNG 图片', '*.png')])
+        if destination:
+            try:
+                protected = {Path(self.current_result[k]).resolve() for k in
+                             ('source', 'snapshot', 'annotated_path', 'original_annotated_path', 'result_json', 'original_result_json')
+                             if self.current_result.get(k)}
+                protected.update(Path(b[k]).resolve() for b in self.current_result.get('boxes', [])
+                                 for k in ('crop_path', 'tight_crop_path') if b.get(k))
+                if Path(destination).resolve() in protected:
+                    raise ValueError('请选择新文件名，以保留原始识别记录。')
+                self.named_preview.save(destination)
+                self.status.set('已保存含中文名和学名的标框照片。')
+            except Exception as exc:
+                messagebox.showerror('保存失败', str(exc), parent=self.window)
 
     def open_review_report(self):
         path = (self.current_result or {}).get("review_html")

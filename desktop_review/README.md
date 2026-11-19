@@ -4,6 +4,14 @@
 
 六种柳莺独立诊断仍是单独的可选参考功能，不参与上述自动改判：黄腰柳莺、黄眉柳莺、褐柳莺、冕柳莺、极北柳莺、淡脚柳莺。
 
+## 中文名与学名显示
+
+鸟列表、前五候选、裁图说明、原判对照及标框预览统一显示 `中文名（模型学名）`，长名称支持横向滚动。另存标框照片使用带学名的显示图；原识别 JSON、原标框文件和模型概率不被改写。
+
+2026-11-19 已逐条核对全部1,343个原taxon ID及学名，并以Avibase中国名录交叉检查。未发现ID/学名串位或重复索引；中文别名与历史分类差异单独记录。红尾鸫显示统一为 `红尾斑鸫（Turdus naumanni）`；白额燕尾保留 `Enicurus leschenaulti` 并提示旧分类概念待复核。18条历史分类记录含更名、拆分或合并，没有自动迁移模型类别。
+
+显示格式由 `species_names.py` 和绑定原词表SHA的 `species_name_overrides.json` 管理，不改变原 `configs/china_labels.json`。完整逐行证据随最新NVIDIA包提供：`鸟种名称复查_20261119.md` 与 `review_assets/taxonomy_display_20261119/`。这项核查验证名称映射，不等于图片识别准确率验证。
+
 ## 使用
 
 双击 NVIDIA 文件夹内“鸟类识别.exe”或“启动相似种复核GUI.cmd”。从仓库启动则使用根目录同名脚本，仍需已有完整 NVIDIA 运行包。
@@ -55,7 +63,7 @@
 
 ## 需要的文件
 
-完整 NVIDIA 包的原 `app/gui.py`、`app/engine.py`、`app/inference/`、`configs/`、`models/`、`runtime/` 保留。
+完整 NVIDIA 包的 `app/gui.py`、`app/engine.py`、`app/inference/`、`configs/`、`models/`、`runtime/` 仍是所需运行基础。2026-11-19 性能更新对 `app/engine.py` 做了等价设备传输优化，源码见 [runtime_optimization](../runtime_optimization/README.md)；原始权重与标签保留，历史旧代码哈希不能作为新引擎哈希。
 当前扩充代码为 `app/desktop_review/{gui.py,expansion.py,consensus_model.py}`，需要已更新 NVIDIA 包中的 `review_assets/china_species_20261117/{head.npz,manifest.json}`。本次 Git 更新仅包含源码和说明，不包含这组扩充权重；仅拉取仓库不会替代完整运行包更新。
 
 六种可选诊断使用 `app/desktop_review/willow6.py` 与 `review_assets/willow6_20261115/{head.npz,manifest.json}`。

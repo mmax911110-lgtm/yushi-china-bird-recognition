@@ -81,10 +81,15 @@ class FrozenFeatureHead:
         return cls(coef, intercept, mean, scale, fitted.classes_, kind, metadata)
 
     def probabilities(self, features):
-        x = _features(features, self.kind)
+        return self._probabilities(_features(features, self.kind))
+
+    def _probabilities(self, x):
+        """Score validated, normalized features without normalizing them again."""
         if x.shape[1] != len(self.mean):
             raise ValueError("Inference feature dimensions do not match trained head")
-        return softmax(((x - self.mean) / self.scale) @ self.coef.T + self.intercept, axis=1)
+        scaled = x - self.mean
+        scaled /= self.scale
+        return softmax(scaled @ self.coef.T + self.intercept, axis=1)
 
     def _arrays(self, prefix=""):
         arrays = {prefix + k: getattr(self, k) for k in ("coef", "intercept", "mean", "scale", "classes")}
@@ -122,7 +127,13 @@ class ConsensusHead:
         return cls({kind: FrozenFeatureHead.fit(features, truth, weights, C=C, kind=kind) for kind in KINDS})
 
     def probabilities(self, features):
-        return {kind: self.heads[kind].probabilities(features) for kind in KINDS}
+        # Each single branch is also used by the dual head. Reuse its exact
+        # float64 normalization within this call; mutable inputs are never cached.
+        parts = {kind: _features(features, kind) for kind in ("bio2", "bio25")}
+        if len(parts["bio2"]) != len(parts["bio25"]):
+            raise ValueError("BioCLIP feature row counts differ")
+        parts["dual"] = np.concatenate((parts["bio2"], parts["bio25"]), axis=1) / np.sqrt(2)
+        return {kind: self.heads[kind]._probabilities(parts[kind]) for kind in KINDS}
 
     def save(self, path):
         arrays = {"format_version": np.array(1, dtype=np.int64)}
@@ -169,19 +180,22 @@ def apply_consensus(main, heads, classes, target_ids, rule):
     proposed_col = dual.argmax(axis=1)
     candidate = ids[proposed_col]
     top = np.argsort(-p, axis=1, kind="stable")[:, :5]
-    original_order = np.sort(p, axis=1)
-    dual_order = np.sort(dual, axis=1)
-    protected = (original_order[:, -1] >= protect_p) | (
-        original_order[:, -1] - original_order[:, -2] >= protect_margin)
+    original_top = np.take_along_axis(p, top[:, :2], axis=1)
+    dual_top = np.partition(dual, -2, axis=1)[:, -2:]
+    protected = (original_top[:, 0] >= protect_p) | (
+        original_top[:, 0] - original_top[:, 1] >= protect_margin)
     gate = np.isin(candidate, target_ids) & np.any(top == candidate[:, None], axis=1)
     gate &= dual.max(axis=1) >= threshold
-    gate &= dual_order[:, -1] - dual_order[:, -2] >= .5
+    gate &= dual_top[:, -1] - dual_top[:, -2] >= .5
     for name in ("bio2", "bio25"):
         single = probabilities[name]
         gate &= (single.argmax(axis=1) == proposed_col) & (single.max(axis=1) >= .9)
     gate &= ~protected
-    full = np.zeros_like(p)
-    full[:, ids] = dual
     out = p.copy()
-    out[gate] = .35 * p[gate] + .65 * full[gate]
+    if gate.any():
+        # Only approved rows need a full-vocabulary proposal. Keep the frozen
+        # arithmetic order and the original rows for every other bird.
+        full = np.zeros((int(gate.sum()), p.shape[1]), dtype=p.dtype)
+        full[:, ids] = dual[gate]
+        out[gate] = .35 * p[gate] + .65 * full
     return out, gate

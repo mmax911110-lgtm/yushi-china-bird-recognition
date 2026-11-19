@@ -139,7 +139,7 @@ def smoke_test(package_root, research_root, output_root):
         assert records == [(True, "tiled", "selected")] * 2
         assert "disabled" not in app.review_toggle.state()
         app.show_job("photo_1")
-        for i, needle in enumerate(("专项诊断：冕柳莺（合成）", "专项诊断：组外或无法确认（OTHER）", "专项诊断：淡脚柳莺（合成）")):
+        for i, needle in enumerate(("专项诊断：冕柳莺（Phylloscopus coronatus）", "专项诊断：组外或无法确认（OTHER）", "专项诊断：淡脚柳莺（Phylloscopus tenellipes）")):
             app.bird_tree.selection_set(str(i))
             app.select_bird()
             window.update()

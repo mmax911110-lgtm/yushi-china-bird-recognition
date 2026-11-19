@@ -70,9 +70,9 @@ def expanded_boxes(boxes, probabilities, gate, labels):
     for i, (old, box) in enumerate(zip(boxes, result)):
         original = deepcopy(old['species_info'])
         box['original_species_info'] = original
-        order = np.argsort(-probabilities[i], kind='stable')[:5]
         applied = bool(gate[i])
         if applied:
+            order = np.argsort(-probabilities[i], kind='stable')[:5]
             label = labels[int(order[0])]
             info = box['species_info']
             name = label.get('common_name') or label['scientific_name']
