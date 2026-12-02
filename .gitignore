@@ -16,3 +16,25 @@ backups/
 logs/
 datasets/
 软著申请材料*/
+
+# Private recognition inputs/results and local packaging work are never published.
+[Tt][Ee][Mm][Pp]/
+[Tt][Mm][Pp]/
+*.tmp
+*.temp
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+data/
+results/
+predictions/
+crops/
+uploads/
+dist/
+build/
+*.egg-info/
+*.download
+*.installing/
+*.refresh-pending
+*.zip.part*

@@ -12,7 +12,29 @@
 
 本仓库提供原理说明、可执行的分块与交接代码示例、真实推理图片和验收记录。完整桌面运行环境与模型权重另行打包；克隆本仓库后可以运行代码示例，运行完整识别软件仍需配套程序与模型资产。
 
+
+## 安装 v1.2.0
+
+**[下载 Windows 安装器](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0)** · **[完整安装指南](INSTALL.md)**
+
+打开 `Yushi-1.2.0-Setup.exe`，按向导选择新的空目录即可下载安装、校验和启动；不需要另装 Python。建议预留至少20 GiB。已有完整 NVIDIA 文件夹的用户可以继续使用，安装不会覆盖旧目录或个人档案。
+
+已有 Python 3.11+ 时，可直接用 pip 安装 GitHub 发布的 wheel：
+
+```powershell
+python -m pip install "https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/download/v1.2.0/yushi_china_bird_recognition-1.2.0-py3-none-any.whl"
+yushi-bird install --home "E:\Apps\Yushi-1.2.0"
+yushi-bird gui --home "E:\Apps\Yushi-1.2.0"
+```
+
+本次使用 GitHub 发布包，不发布到 PyPI。wheel 是轻量安装／启动工具，完整运行库和权重另由 `install` 下载校验。已经有完整目录时直接使用 `yushi-bird gui --home "你的NVIDIA目录"`，无需重下。离线安装与故障检查见 [INSTALL.md](INSTALL.md)。
+
+本版图鉴有1,343种参考图片、833种参考叫声及对应声谱图，增加醒目导航和本地观鸟档案；参考资料覆盖数不代表识别准确率。第四版 YOLO、原双 BioCLIP 权重不变，照片与声音候选分别显示。个人识别临时照片、裁图、结果JSON、数据库、缓存不进入Git或发布包；公开图鉴素材保留独立署名、许可和来源清单。
+
+
 ## 识别原理
+
+本实验分支提供[六种柳莺逐鸟独立诊断GUI](desktop_review/README.md)，使用根目录 `启动相似种复核GUI.cmd` 和配套NVIDIA包启动。专项默认关闭，开启后复用原双路特征并列显示诊断，原种名、鸟框、Top5与确认状态保持，固定 `no_advice`。仓库附所选小头及便携清单，大型视觉权重与运行环境仍需完整运行包。
 
 ![羽识使用真实推理图片展示检测、裁切与鸟种识别的流程](media/recognition-pipeline.zh-CN.svg)
 

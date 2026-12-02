@@ -10,9 +10,31 @@ Yushi (羽识) finds birds in photographs, crops each retained detection, and ra
 
 The recognition system combines a fine-tuned **YOLO11n bird detector**, a **bird/background verifier**, and adapted classifier branches built on frozen **BioCLIP 2 and BioCLIP 2.5** encoders. The fourth-version detector remains frozen. Normal and tiled modes use the same detector weights.
 
-This repository contains the architecture, executable tiling and handoff examples, real inference images, and validation records. The complete desktop runtime and model weights are distributed separately; cloning this repository provides the code example, rather than a complete installed recognizer.
+This repository contains the application source modules, installer/launcher, executable tiling and handoff examples, reference-guide metadata, and validation summaries. Complete runtime/model volumes are provided as separate Release assets; cloning alone does not download the model weights.
+
+
+## Install v1.2.0
+
+**[Download the Windows installer](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0)** · **[Installation guide / 安装指南](INSTALL.md)**
+
+Windows x64 users can run `Yushi-1.2.0-Setup.exe`. It guides folder selection, downloads the complete runtime/model volumes, verifies SHA-256, and preserves existing installation folders and observation data. No separate Python installation is required for the graphical installer.
+
+For Python 3.11+ users, the released wheel installs a small launcher:
+
+```powershell
+python -m pip install "https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/download/v1.2.0/yushi_china_bird_recognition-1.2.0-py3-none-any.whl"
+yushi-bird install --home "E:\Apps\Yushi-1.2.0"
+yushi-bird gui --home "E:\Apps\Yushi-1.2.0"
+```
+
+This is a GitHub Release wheel, not a PyPI publication. The wheel contains the installer/launcher; `yushi-bird install` downloads the multi-GiB desktop application separately. Existing complete NVIDIA installations can be launched with `yushi-bird gui --home PATH` without downloading again. Keep at least 20 GiB free for installation. Offline installation is supported with all release volumes beside the graphical installer or `--local-files` for the pip tool. See [INSTALL.md](INSTALL.md).
+
+Version 1.2.0 adds prominent guide/archive/audio navigation, **1,343 species reference images**, and **833 species reference recordings with matching spectrograms**, while preserving the fourth-version detector and the existing dual-BioCLIP classifiers. Coverage counts are not recognition accuracy. Photo and sound results stay separate. Personal recognition images, crops, JSON results, databases and caches are excluded from Git and release assets. Media attribution and license metadata accompany the distributed field guide.
+
 
 ## Recognition pipeline
+
+The application provides a [per-bird six-willow diagnostic GUI](desktop_review/README.md), launched with `启动相似种复核GUI.cmd` and the separately installed NVIDIA package. Diagnostics are opt-in and use the original dual-BioCLIP features. The original species, boxes, Top5 and acceptance flags remain unchanged; the frozen policy is `no_advice`. The six-species head and portable manifest are included, while large visual weights and the runtime remain separate.
 
 ![Yushi bird detection, cropping, and species recognition with real inference images](media/recognition-pipeline.en.svg)
 

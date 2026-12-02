@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "catalog_species": 1343,
+  "species_with_reference_photo": 1343,
+  "species_with_reference_audio": 833,
+  "species_with_spectrogram": 833,
+  "media_files_hashed": 3009,
+  "original_model_feature_files_unchanged": 42,
+  "source_and_deployed_code_match": true,
+  "GUI_offline_tests_passed": true,
+  "SQLite_readonly_check": {
+    "integrity": "ok",
+    "active_events": 2
+  },
+  "large_navigation_buttons": 3,
+  "all_download_and_intermediate_assets_on_E": true,
+  "old_archive_preserved": true,
+  "photo_class_order_preserved": true,
+  "source_branch": "experiment/backbone-optimization"
+}

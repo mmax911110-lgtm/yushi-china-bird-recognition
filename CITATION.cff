@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please cite this software and its original upstream model sources when using Yushi."
+type: software
+title: "Yushi China Bird Recognition"
+version: 1.2.0
+date-released: 2026-12-02
+authors:
+  - family-names: "mmax911110-lgtm"
+repository-code: "https://github.com/mmax911110-lgtm/yushi-china-bird-recognition"
+url: "https://github.com/mmax911110-lgtm/yushi-china-bird-recognition"
+abstract: "Offline per-bird photo recognition, China bird field guide, observation archive and separate bird-audio recognition."

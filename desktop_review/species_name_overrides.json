@@ -1,0 +1,28 @@
+{
+  "schema": "species-display-names-v1",
+  "labels_sha256": "e6be4147603aa0a51a137538feccecda65f2395ef427cda08a6f3e98d0a6a266",
+  "overrides": {
+    "Turdus naumanni": {
+      "taxon_id": 203818,
+      "common_name": "红尾斑鸫",
+      "aliases": [
+        "红尾鸫"
+      ],
+      "sources": [
+        "https://birdmemo.com/zh/species/turdus-naumanni/",
+        "https://www.inaturalist.org/taxa/203818"
+      ],
+      "reason": "中文别名显示统一；不是新增鸟种，不改学名或类别索引"
+    },
+    "Enicurus leschenaulti": {
+      "taxon_id": 13092,
+      "common_name": "白额燕尾",
+      "warning": "旧分类概念待复核",
+      "sources": [
+        "https://www.inaturalist.org/taxa/13092",
+        "https://avibase.bsc-eoc.org/species.jsp?lang=ZH&avibaseid=FC7AF7E693BC4645"
+      ],
+      "reason": "冻结模型原标签保留；两个来源的分类概念存在差异，不按当前爪哇燕尾名称擅自迁移模型类别"
+    }
+  }
+}

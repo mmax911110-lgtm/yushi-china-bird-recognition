@@ -1,0 +1,13 @@
+include INSTALL.md README.md README.zh-CN.md README.ja.md USAGE.md CREDITS.md CITATION.cff .zenodo.json
+recursive-include installer *.cs
+recursive-include tests *.py
+prune outputs
+prune results
+prune temp
+prune tmp
+prune data
+prune cache
+prune logs
+prune models
+prune runtime
+global-exclude *.py[cod] *.sqlite3 *.db *.log *.tmp

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yushi-china-bird-recognition"
+version = "1.2.0"
+description = "Installer and launcher for Yushi offline China bird recognition on Windows"
+readme = "INSTALL.md"
+requires-python = ">=3.11"
+license = "LicenseRef-Yushi-NonCommercial"
+license-files = ["USAGE.md", "CREDITS.md"]
+authors = [{name = "mmax911110-lgtm"}]
+keywords = ["birds", "China", "YOLO", "BioCLIP", "BirdNET", "offline"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+]
+
+[project.urls]
+Homepage = "https://github.com/mmax911110-lgtm/yushi-china-bird-recognition"
+Releases = "https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases"
+Issues = "https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/issues"
+
+[project.scripts]
+yushi-bird = "yushi_bird.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
