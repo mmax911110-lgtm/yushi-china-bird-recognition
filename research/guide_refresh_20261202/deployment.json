@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "before": {
+    "cards": 1343,
+    "images": 7,
+    "audio": 37
+  },
+  "after": {
+    "cards": 1343,
+    "images": 1343,
+    "audio": 833,
+    "spectrograms": 833,
+    "detailed_text": 57,
+    "reference_files": 3009,
+    "reference_MiB": 397.477819442749
+  },
+  "deployed_reference_assets_verified": 3009,
+  "original_model_and_feature_files_unchanged": 42,
+  "original_detection_classification_sources_unchanged": [
+    "app/engine.py",
+    "app/launch.py",
+    "app/gui.py",
+    "configs/china_labels.json",
+    "app/desktop_review/expansion.py",
+    "app/desktop_review/backend.py",
+    "app/desktop_review/bird_audio.py",
+    "app/desktop_review/local_library.py"
+  ],
+  "files_added": 2966,
+  "files_updated": 5,
+  "new_MiB": 376.7576026916504,
+  "reference_audio_compression": {
+    "new_clips": 796,
+    "before_bytes": 233425330,
+    "after_bytes": 76943229,
+    "original_reference_clips_unchanged": 37,
+    "inference_weights_changed": false
+  },
+  "existing_archive_database_not_modified": true,
+  "source_branch": "experiment/backbone-optimization",
+  "new_branch_created": false,
+  "new_lite_or_zip_package_created": false,
+  "media_note": "Catalogue metadata, public community observations and file taxonomy were checked; all 1343 photos were not independently expert-identified, nor were all reference audio calls expertly annotated."
+}

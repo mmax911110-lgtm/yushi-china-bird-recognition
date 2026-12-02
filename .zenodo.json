@@ -1,0 +1,12 @@
+{
+  "title": "Yushi China Bird Recognition: offline per-bird recognition and illustrated bird guide",
+  "upload_type": "software",
+  "description": "Yushi 1.2.0 provides a Windows installation wizard and a pip-installable launcher for the existing frozen YOLO11n plus BioCLIP 2 / BioCLIP 2.5 per-bird recognition pipeline, an illustrated China bird guide, a local observation archive, and separate offline BirdNET audio recognition. The guide contains reference pictures for 1343 species and recordings/spectrograms for 833 species. These coverage counts are not accuracy claims. Personal recognition images, crops, result files, databases and caches are excluded from the release. Original contributions are restricted to non-commercial use under USAGE.md; third-party code and media retain their own licenses. The source archive is preserved on Zenodo; complete Windows runtime assets are distributed through GitHub Releases.",
+  "creators": [{"name": "mmax911110-lgtm"}],
+  "version": "1.2.0",
+  "publication_date": "2026-12-02",
+  "access_right": "open",
+  "license": "other-nc",
+  "keywords": ["bird recognition", "China", "YOLO11", "BioCLIP", "BirdNET", "offline field guide"],
+  "related_identifiers": [{"identifier": "https://github.com/mmax911110-lgtm/yushi-china-bird-recognition", "relation": "isSupplementTo", "scheme": "url"}]
+}

@@ -40,6 +40,9 @@ def expansion_flow_text(package_root):
 
 
 def load_base_gui(package_root):
+    app_dir = str((Path(package_root) / "app").resolve())
+    if app_dir not in sys.path:
+        sys.path.insert(0, app_dir)
     path = (Path(package_root) / "app" / "gui.py").resolve()
     cached = sys.modules.get("bird_base_gui")
     if cached is not None and Path(cached.__file__).resolve() == path:
@@ -116,6 +119,7 @@ class ReviewApplication:
 
     def __init__(self, window, package_root, *, research_root, output_root,
                  engine_factory=None, saver=None, synthetic=False):
+        self.library_window = None
         self.research_root = Path(research_root).resolve()
         self.name_catalog = SpeciesNames(package_root)
         self.named_preview = None
@@ -155,50 +159,128 @@ class ReviewApplication:
 
     def build_ui(self):
         super().build_ui()
-        self.bird_tree.heading('bird', text='鸟种 / 第一候选（学名）')
+        P = self._px
+        s_subtle = self.btn_styles.get("Subtle", "TButton")
+        self.window.configure(menu='')
+        nav_bg='#1e3e31'
+        self.library_nav=tk.Frame(self.window,bg=nav_bg,highlightthickness=1,highlightbackground='#55755e',padx=P(10),pady=P(6))
+        tk.Label(self.library_nav,text='探索中国鸟类  ·  本地资料',bg=nav_bg,fg='#dbe8d6',font=self.f_small,anchor='w').pack(fill='x',pady=(0,P(5)))
+        nav_row=tk.Frame(self.library_nav,bg=nav_bg);nav_row.pack(fill='both',expand=True)
+        style=ttk.Style(self.window)
+        style.configure('Library.Nav.TButton',font=(self.family,11,'bold'),padding=(P(12),P(8)),background='#edf3e7',foreground='#204c38',borderwidth=0)
+        style.map('Library.Nav.TButton',background=[('active','#d1e5cf')],foreground=[('active','#113a28')])
+        self.library_buttons={}
+        for i,(key,title) in enumerate([('guide','鸟类图鉴'),('archive','观鸟档案'),('audio','鸟声识别')]):
+            nav_row.columnconfigure(i,weight=1)
+            button=ttk.Button(nav_row,text=title,style='Library.Nav.TButton',command=lambda key=key:self.open_library(key))
+            button.grid(row=0,column=i,sticky='ew',padx=(0,P(6) if i<2 else 0))
+            self.library_buttons[key]=button
+        self.add_button.configure(text="＋ 照片 / 录音")
+        self._apply_layout(self.window.winfo_width(),self.window.winfo_height())
+
+        # Add horizontal scrollbar cleanly beneath bird_tree for long scientific names
+        self.bird_tree.heading("bird", text="鸟种 / 第一候选（学名）")
         self.bird_tree.pack_forget()
-        self.bird_horizontal_scroll = ttk.Scrollbar(self.bird_tree.master, orient='horizontal', command=self.bird_tree.xview)
-        self.bird_horizontal_scroll.pack(side='bottom', fill='x')
+        self.bird_horizontal_scroll = ttk.Scrollbar(
+            self.bird_tree.master, orient="horizontal", command=self.bird_tree.xview
+        )
+        self.bird_horizontal_scroll.pack(side="bottom", fill="x")
         self.bird_tree.configure(xscrollcommand=self.bird_horizontal_scroll.set)
-        self.bird_tree.pack(side='left', fill='both', expand=True)
-        settings = self.mode_combo.master
-        for widget in settings.winfo_children():
-            if "textvariable" in widget.keys() and str(widget.cget("textvariable")) == str(self.device_text):
-                widget.grid_configure(columnspan=2)
-                widget.configure(wraplength=260)
-        tools = ttk.Frame(settings)
-        tools.grid(row=2, column=2, columnspan=3, sticky="w", pady=(3, 0))
-        self.review_toggle = ttk.Checkbutton(tools, text="六种柳莺独立诊断（默认关闭）",
-                                             variable=self.review_enabled)
+        self.bird_tree.pack(side="left", fill="both", expand=True)
+
+        # Slot expansion status badge + willow6 toggle + flow modal button into dedicated Bento slots
+        expansion_title = "✓ 相似种扩充已接入" if self.expansion_approved else "⚠ 检查扩充状态"
+        self.expansion_status_label = ttk.Label(
+            self.settings_badge_slot, text=expansion_title,
+            foreground="#247056" if self.expansion_approved else "#b8740a",
+            font=self.f_small,
+        )
+        self.expansion_status_label.pack(side="right")
+
+        self.review_toggle = ttk.Checkbutton(
+            self.settings_toggle_slot, text="六种柳莺独立诊断（默认关闭）",
+            variable=self.review_enabled, takefocus=False,
+        )
         self.review_toggle.pack(side="left")
-        ttk.Style(self.window).configure("Review.TButton", padding=(7, 0), font=("Microsoft YaHei UI", 9))
-        self.review_flow_button = ttk.Button(tools, text="复核流程 / 模块状态", style="Review.TButton",
-                                             command=self.show_review_flow)
-        self.review_flow_button.pack(side="left", padx=(8, 0))
-        expansion_tools = ttk.Frame(settings)
-        for widget in settings.winfo_children():
-            if "text" in widget.keys() and str(widget.cget("text")).startswith("分块会在整图检查后"):
-                widget.grid_remove()
-        expansion_tools.grid(row=0, column=2, columnspan=3, sticky="w", pady=(0, 6))
-        expansion_title = "中国相似鸟种扩充：已接入识别流程" if self.expansion_approved else "中国相似鸟种扩充：请检查模块状态"
-        self.expansion_status_label = ttk.Label(expansion_tools, text=expansion_title, foreground="#17654c")
-        self.expansion_status_label.pack(side="left")
-        self.review_summary_label = ttk.Label(self.bird_tree.master.master, textvariable=self.review_summary,
-                                               wraplength=350, justify="left", foreground="#805500")
-        self.review_summary_label.pack(before=self.bird_tree.master, fill="x", pady=(0, 5))
-        self.review_summary_label.bind("<Configure>", lambda e: self.review_summary_label.configure(wraplength=max(120, e.width-8)))
-        self.review_frame = ttk.LabelFrame(self.candidate_label.master, text="六种柳莺 · 独立复核", padding=(8, 5))
-        self.review_frame.pack(before=self.candidate_label, fill="x", pady=(8, 7))
-        self.review_label = ttk.Label(self.review_frame, textvariable=self.review_text,
-                                      wraplength=350, justify="left", foreground="#805500")
-        self.review_label.pack(fill="x", pady=(2, 4))
-        self.review_label.bind("<Configure>", lambda e: self.review_label.configure(wraplength=max(120, e.width - 8)))
-        self.review_report_button = ttk.Button(self.review_frame, text="打开逐鸟复核报告", style="Review.TButton",
-                                               command=self.open_review_report)
-        self.review_report_button.pack(anchor="w", pady=(2, 3))
-        self.expansion_label = ttk.Label(self.candidate_label.master, textvariable=self.expansion_text, wraplength=350, justify="left", foreground="#17654c")
-        self.expansion_label.pack(before=self.candidate_label, fill="x", pady=(4, 6))
-        self.expansion_label.bind("<Configure>", lambda e: self.expansion_label.configure(wraplength=max(120, e.width-8)))
+
+        self.review_flow_button = ttk.Button(
+            self.toolbar_extra_slot, text="复核流程", style=s_subtle,
+            command=self.show_review_flow, takefocus=False,
+        )
+        self.review_flow_button.pack(side="left")
+
+        # Compact summary line above bird_tree
+        self.review_summary_label = ttk.Label(
+            self.birds_header_slot, textvariable=self.review_summary,
+            wraplength=P(260), justify="left", foreground="#7d5b14", font=self.f_small,
+        )
+        self.review_summary_label.pack(fill="x", pady=(0, P(4)))
+        self.review_summary_label.bind(
+            "<Configure>",
+            lambda e: self.review_summary_label.configure(wraplength=max(110, e.width - 6)),
+        )
+
+        # Clean specimen audit blocks inside result_frame (below Top-5 candidates)
+        sep = ttk.Separator(self.result_frame, orient="horizontal")
+        sep.pack(fill="x", pady=(P(4), P(5)))
+
+        self.expansion_label = ttk.Label(
+            self.result_frame, textvariable=self.expansion_text,
+            wraplength=P(240), justify="left", foreground="#247056", font=self.f_small,
+        )
+        self.expansion_label.pack(fill="x", pady=(0, P(6)))
+
+        self.review_frame = ttk.LabelFrame(
+            self.result_frame, text=" 六种柳莺 · 独立诊断 ", padding=(P(8), P(5))
+        )
+        self.review_frame.pack(fill="x", pady=(0, P(4)))
+        self.review_label = ttk.Label(
+            self.review_frame, textvariable=self.review_text,
+            wraplength=P(220), justify="left", foreground="#7d5b14",
+            background="#f5f4ea", font=self.f_small,
+        )
+        self.review_label.pack(fill="x", pady=(P(1), P(4)))
+        self.review_report_button = ttk.Button(
+            self.review_frame, text="打开逐鸟复核报告", style=s_subtle,
+            command=self.open_review_report, takefocus=False,
+        )
+        self.review_report_button.pack(anchor="w", pady=(P(1), P(2)))
+
+    def _apply_layout(self,W,H):
+        super()._apply_layout(W,H)
+        if hasattr(self,'library_nav'):
+            P=self._px
+            width=min(P(470),max(P(340),W-P(520)))
+            x=min(P(300),max(P(230),W-width-P(350)))
+            hero=self._current_rects['_hero']
+            self.library_nav.place(x=x,y=max(P(12),hero-P(87)),width=width,height=P(78))
+            self.library_nav.lift()
+
+    def choose_photos(self):
+        paths = filedialog.askopenfilenames(parent=self.window,title='选择照片或鸟声录音（支持混合多选）',
+            filetypes=[('照片和录音','*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff *.wav *.mp3 *.flac *.ogg *.opus *.aif *.aiff'),
+                       ('照片','*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff'),
+                       ('录音','*.wav *.mp3 *.flac *.ogg *.opus *.aif *.aiff'),('所有文件','*.*')])
+        self.add_paths(paths)
+
+    def open_library(self, tab='guide'):
+        from .library_ui import LibraryWindow
+        if self.library_window is None or self.library_window.closed:
+            self.library_window = LibraryWindow(self,tab)
+        else:self.library_window.show(tab)
+        if tab == 'guide' and self.current_result and self.current_result.get('media_type') != 'audio':
+            chosen=self.bird_tree.selection()
+            if chosen:
+                info=self.current_result['boxes'][int(chosen[0])]['species_info']
+                sci=info.get('scientific_name') or info.get('name')
+                if sci in self.library_window.catalog.by_name:
+                    self.library_window.query.set(sci)
+                    self.library_window.refresh_guide()
+        return self.library_window
+
+    def request_close(self):
+        if self.library_window is not None and not self.library_window.closed:self.library_window.close()
+        super().request_close()
 
     def controls(self, busy):
         super().controls(busy)
@@ -223,45 +305,63 @@ class ReviewApplication:
         self.expansion_text.set("选择一只鸟，查看扩充结果及原第一候选。")
 
     def show_job(self, key):
+        job = self.jobs.get(key)
+        from .bird_audio import AUDIO_SUFFIXES
+        if job and Path(job['path']).suffix.lower() in AUDIO_SUFFIXES:
+            self.current_id, self.current_result = key, job.get('result')
+            self.clear_birds();self.preview_source = self.named_preview = None
+            self.preview_note.configure(text=Path(job['path']).name+' · 录音')
+            self.count_text.set('鸟声识别 · 候选数不代表个体数')
+            self.detection_text.set('录音使用独立 CPU 模型；照片检测、分类权重未改动')
+            self.candidate_text.set('点击开始识别；完成后查看鸟声证据。')
+            if self.current_result:
+                self.candidate_text.set('\n'.join(self.name_catalog.format(c)+f" {c['confidence']:.1%} · 待核验" for c in self.current_result.get('candidates',[])) or '未达到候选门槛，无法确认鸟种。')
+                self.open_library('audio').show_audio(self.current_result)
+            self.redraw_preview();return
         self._show_job_building = True
         try:
             super().show_job(key)
         finally:
             self._show_job_building = False
         if self.current_result:
-            self.expansion_text.set(self.current_result.get("species_expansion", {}).get("message", "历史结果：没有运行本轮扩充。"))
+            self.expansion_text.set(
+                self.current_result.get("species_expansion", {}).get("message", "历史结果：没有运行本轮扩充。")
+            )
             from tkinter import font as tkfont
             style = ttk.Style(self.window)
-            font_spec = style.lookup(self.bird_tree.cget('style') or 'Treeview', 'font') or 'TkDefaultFont'
+            font_spec = style.lookup(self.bird_tree.cget("style") or "Treeview", "font") or "TkDefaultFont"
             font = tkfont.Font(root=self.window, font=font_spec)
             widths = [220]
-            for index, box in enumerate(self.current_result.get('boxes', [])):
+            for index, box in enumerate(self.current_result.get("boxes", [])):
                 title = f'{index + 1}. {self.name_catalog.format(box["species_info"])}'
-                self.bird_tree.set(str(index), 'bird', title)
-                widths.append(font.measure(title) + 30)
-            self.bird_tree.column('bird', width=max(widths), minwidth=max(widths), stretch=True)
-            snapshot = self.current_result.get('snapshot')
+                self.bird_tree.set(str(index), "bird", title)
+                widths.append(font.measure(title) + 18)
+            self.bird_tree.column("bird", width=max(widths), minwidth=max(widths), stretch=True)
+            self.bird_tree.xview_moveto(0)
+            snapshot = self.current_result.get("snapshot")
             if snapshot and Path(snapshot).is_file():
                 try:
                     from PIL import Image
-                    boxes = self.current_result.get('boxes', [])
-                    drawing = tuple((b.get('bird_id', ''), tuple(b['xyxy']),
-                                     bool(b['species_info'].get('accepted')),
-                                     float(b['species_info'].get('confidence', 0)),
-                                     self.name_catalog.format(b['species_info'])) for b in boxes)
+                    boxes = self.current_result.get("boxes", [])
+                    drawing = tuple((
+                        b.get("bird_id", ""), tuple(b["xyxy"]),
+                        bool(b["species_info"].get("accepted")),
+                        float(b["species_info"].get("confidence", 0)),
+                        self.name_catalog.format(b["species_info"]),
+                    ) for b in boxes)
                     signature = (image_file_signature(snapshot), drawing, annotation_font_signature())
                     if self._named_cache is None or self._named_cache[0] != signature:
                         self._named_cache = None
                         with Image.open(snapshot) as image:
                             preview = annotate_species(image, boxes, self.name_catalog)
                         if image_file_signature(snapshot) != signature[0]:
-                            raise OSError('Snapshot changed while generating its preview')
+                            raise OSError("Snapshot changed while generating its preview")
                         self._named_cache = (signature, preview)
                     self.named_preview = self._named_cache[1]
                     self.preview_source = self.named_preview
                 except Exception:
                     self._named_cache = None
-                    self.logger.exception('Cannot render scientific names on preview')
+                    self.logger.exception("Cannot render scientific names on preview")
             if self.bird_tree.selection():
                 self.select_bird()
         if self.current_result and not self.current_result.get("boxes"):
@@ -270,12 +370,11 @@ class ReviewApplication:
         self.redraw_preview()
 
     def redraw_preview(self):
-        # The inherited loader fills preview_source first; render only the
-        # completed scientific-name overlay, not the intermediate old image.
         if not self._show_job_building:
             super().redraw_preview()
 
     def select_bird(self, event=None):
+        if self.current_result and self.current_result.get('media_type') == 'audio':return
         if self._show_job_building:
             return
         chosen = self.bird_tree.selection()
@@ -283,11 +382,11 @@ class ReviewApplication:
             return
         box = self.current_result["boxes"][int(chosen[0])]
         try:
-            signature = image_file_signature(box['crop_path'])
+            signature = image_file_signature(box["crop_path"])
             if self._crop_cache is None or self._crop_cache[0] != signature:
                 self._crop_cache = None
                 super().select_bird(event)
-                if self.crop_source is not None and image_file_signature(box['crop_path']) == signature:
+                if self.crop_source is not None and image_file_signature(box["crop_path"]) == signature:
                     self._crop_cache = (signature, self.crop_source)
             elif self.crop_source is not self._crop_cache[1]:
                 self.crop_source = self._crop_cache[1]
@@ -299,43 +398,58 @@ class ReviewApplication:
         original = box.get("original_species_info", box["species_info"])
         current = box["species_info"]
         name = self.name_catalog.format(current)
-        self.crop_caption.set(f'第 {int(chosen[0]) + 1} 只 · {name} · 双击列表可放大裁切')
-        candidates = [f'{i}. {self.name_catalog.format(candidate)}  {float(candidate.get("confidence", 0)):.1%}'
-                      for i, candidate in enumerate(current.get('top5', [])[:5], 1)]
-        note = '已通过种名确认规则。' if current.get('accepted') else '种名待确认；第一候选仅供参考。'
+        self.crop_caption.set(f"第 {int(chosen[0]) + 1} 只 · {name} · 双击列表可放大裁切")
+        candidates = [
+            f'{i}. {self.name_catalog.format(candidate)}  {float(candidate.get("confidence", 0)):.1%}'
+            for i, candidate in enumerate(current.get("top5", [])[:5], 1)
+        ]
+        note = "已通过种名确认规则。" if current.get("accepted") else "种名待确认；第一候选仅供参考。"
         taxonomy_note = self.name_catalog.note(current)
         if taxonomy_note:
-            note += '\n名称提示：' + taxonomy_note
-        self.candidate_text.set(note + '\n' + '\n'.join(candidates))
-        self.expansion_text.set("本次候选：" + name + "\n原第一候选：" + self.name_catalog.format(original) + "\n" + expansion.get("message", "历史结果：没有运行本轮扩充。"))
+            note += "\n名称提示：" + taxonomy_note
+        self.candidate_text.set(note + "\n" + "\n".join(candidates))
+        self.expansion_text.set(
+            "本次候选：" + name
+            + "\n原第一候选：" + self.name_catalog.format(original)
+            + "\n" + expansion.get("message", "历史结果：没有运行本轮扩充。")
+        )
         review = self.current_result.get("similar_species_review", {})
         row = matching_review_row(box, review.get("rows", []))
         lines = ["第 " + str(int(chosen[0]) + 1) + " 只鸟"] + diagnostic_lines(box, row, review, self.name_catalog)
         self.review_text.set("\n".join(lines))
         summary = next((line for line in lines if line.startswith("专项诊断：")), None)
         if summary:
-            self.review_summary.set("第 " + str(int(chosen[0])+1) + " 只 · " + summary + "\n独立参考，原判保留。")
+            self.review_summary.set("第 " + str(int(chosen[0]) + 1) + " 只 · " + summary + "（独立参考，原判保留）")
         else:
-            self.review_summary.set("第 " + str(int(chosen[0])+1) + " 只 · " + lines[2])
+            self.review_summary.set("第 " + str(int(chosen[0]) + 1) + " 只 · " + lines[2])
 
     def save_annotated(self):
         if self.named_preview is None:
             return super().save_annotated()
-        destination = filedialog.asksaveasfilename(parent=self.window, title='另存标框照片', defaultextension='.png',
-            initialfile=Path(self.jobs[self.current_id]['path']).stem + '_识别结果.png', filetypes=[('PNG 图片', '*.png')])
+        destination = filedialog.asksaveasfilename(
+            parent=self.window, title="另存标框照片", defaultextension=".png",
+            initialfile=Path(self.jobs[self.current_id]["path"]).stem + "_识别结果.png",
+            filetypes=[("PNG 图片", "*.png")],
+        )
         if destination:
             try:
-                protected = {Path(self.current_result[k]).resolve() for k in
-                             ('source', 'snapshot', 'annotated_path', 'original_annotated_path', 'result_json', 'original_result_json')
-                             if self.current_result.get(k)}
-                protected.update(Path(b[k]).resolve() for b in self.current_result.get('boxes', [])
-                                 for k in ('crop_path', 'tight_crop_path') if b.get(k))
+                protected = {
+                    Path(self.current_result[k]).resolve()
+                    for k in ("source", "snapshot", "annotated_path", "original_annotated_path",
+                              "result_json", "original_result_json")
+                    if self.current_result.get(k)
+                }
+                protected.update(
+                    Path(b[k]).resolve()
+                    for b in self.current_result.get("boxes", [])
+                    for k in ("crop_path", "tight_crop_path") if b.get(k)
+                )
                 if Path(destination).resolve() in protected:
-                    raise ValueError('请选择新文件名，以保留原始识别记录。')
+                    raise ValueError("请选择新文件名，以保留原始识别记录。")
                 self.named_preview.save(destination)
-                self.status.set('已保存含中文名和学名的标框照片。')
+                self.status.set("已保存含中文名和学名的标框照片。")
             except Exception as exc:
-                messagebox.showerror('保存失败', str(exc), parent=self.window)
+                messagebox.showerror("保存失败", str(exc), parent=self.window)
 
     def open_review_report(self):
         path = (self.current_result or {}).get("review_html")
@@ -346,10 +460,28 @@ class ReviewApplication:
 
     def show_review_flow(self):
         window = tk.Toplevel(self.window)
-        window.title("复核流程 / 模块状态")
-        window.geometry("730x610")
-        text = tk.Text(window, wrap="word", padx=18, pady=16, font=("Microsoft YaHei UI", 11))
-        text.pack(fill="both", expand=True)
+        window.title("复核流程与模块状态 · 羽识 v1.1")
+        window.geometry(f"{self._px(730)}x{self._px(600)}")
+        window.configure(bg="#fcfaf2")
+        outer = tk.Frame(window, bg="#fcfaf2", padx=self._px(16), pady=self._px(14))
+        outer.pack(fill="both", expand=True)
+        lbl = tk.Label(
+            outer, text="中国相似鸟种扩充 & 六种柳莺独立诊断说明",
+            bg="#fcfaf2", fg="#227055", font=(self.family, 13, "bold"), anchor="w",
+        )
+        lbl.pack(fill="x", pady=(0, self._px(8)))
+        text_frame = tk.Frame(outer, bg="#ffffff", highlightbackground="#cbd6c4", highlightthickness=1)
+        text_frame.pack(fill="both", expand=True)
+        scroll = ttk.Scrollbar(text_frame, orient="vertical")
+        text = tk.Text(
+            text_frame, wrap="word", padx=18, pady=14,
+            font=(self.family, 10), bg="#ffffff", fg="#202e26",
+            relief="flat", borderwidth=0, spacing1=2, spacing3=4,
+            yscrollcommand=scroll.set,
+        )
+        scroll.configure(command=text.yview)
+        scroll.pack(side="right", fill="y")
+        text.pack(side="left", fill="both", expand=True)
         text.insert("1.0", expansion_flow_text(self.package_root) +
                     "原检测与独立诊断流程\n\n原图\n  ↓ 第四版 YOLO：普通整图 / 分块补检\n"
                     "每只鸟分别裁切\n  ↓ 原双 BioCLIP 识别鸟种\n"
