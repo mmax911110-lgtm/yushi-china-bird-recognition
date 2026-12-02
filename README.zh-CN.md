@@ -4,6 +4,10 @@
 
 [English](README.md) · 简体中文 · [日本語](README.ja.md)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24748605.svg)](https://doi.org/10.5281/zenodo.24748605)
+
+v1.2.0 版本引用 DOI：[10.5281/zenodo.24748606](https://doi.org/10.5281/zenodo.24748606)。徽章指向全部版本的 DOI，引用信息见 [CITATION.cff](CITATION.cff)。
+
 **仅限非商业使用。** 作者原创内容与第三方组件分别适用相应条款，详见[使用声明](USAGE.md)。
 
 羽识从照片中找到鸟，对每个保留的检测框逐鸟裁切，再给出鸟种候选排序。项目主要面向**在中国分布的鸟类**，候选名录包含 **1,343 种**。Windows 软件在本机运行，可以查看检测框、实际送入分类器的裁切图、鸟种候选以及确认或待复核状态。

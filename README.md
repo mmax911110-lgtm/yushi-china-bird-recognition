@@ -4,6 +4,10 @@
 
 English · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24748605.svg)](https://doi.org/10.5281/zenodo.24748605)
+
+Cite version 1.2.0: [10.5281/zenodo.24748606](https://doi.org/10.5281/zenodo.24748606). The badge links to the all-versions DOI. Citation metadata is in [CITATION.cff](CITATION.cff).
+
 **Non-commercial use only.** The author's original contributions and third-party components have separate terms. See [USAGE.md](USAGE.md).
 
 Yushi (羽识) finds birds in photographs, crops each retained detection, and ranks species candidates. It focuses on **birds found in China**, with a reference list of **1,343 species**. Its Windows application runs locally and lets the user inspect detection boxes, the actual classifier input, species suggestions, and confirmation or review status.

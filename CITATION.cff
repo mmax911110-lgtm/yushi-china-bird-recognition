@@ -3,6 +3,7 @@ message: "Please cite this software and its original upstream model sources when
 type: software
 title: "Yushi China Bird Recognition"
 version: 1.2.0
+doi: 10.5281/zenodo.24748606
 date-released: 2026-12-02
 authors:
   - family-names: "mmax911110-lgtm"
