@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Net;
 using System.Reflection;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -64,7 +65,7 @@ class Wizard:Form {
     }
     void Message(string text){if(IsDisposed)return;BeginInvoke(new Action(()=>{log.AppendText(text+Environment.NewLine);}));}
     void SetProgress(double value){if(!IsDisposed)BeginInvoke(new Action(()=>progress.Value=Math.Max(0,Math.Min(1000,(int)(value*1000)))));}
-    static string Hash(string path) {using(var file=File.OpenRead(path))using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(file)).Replace("-","").ToLowerInvariant();}
+    static string Hash(string path) {using(var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,1024*1024,FileOptions.SequentialScan))using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(file)).Replace("-","").ToLowerInvariant();}
     static string SafePath(string root,string relative) {
         if(Path.IsPathRooted(relative)||relative.Contains(":")||relative.Contains("\\"))throw new InvalidDataException("Invalid archive path");
         foreach(string part in relative.Split('/'))if(part=="..")throw new InvalidDataException("Invalid archive traversal");
@@ -135,12 +136,12 @@ class Wizard:Form {
     }
     public static int Verify(string root,CancellationToken token) {
         var doc=Parse(File.ReadAllText(Path.Combine(root,"package_manifest.json"),Encoding.UTF8));int count=0;
-        foreach(var obj in (System.Collections.IEnumerable)doc["files"]) {
+        Parallel.ForEach(((System.Collections.IEnumerable)doc["files"]).Cast<object>(),new ParallelOptions {MaxDegreeOfParallelism=4,CancellationToken=token},obj=> {
             token.ThrowIfCancellationRequested();var row=(Dictionary<string,object>)obj;
             string path=SafePath(root,Convert.ToString(row["path"]));
             if(!File.Exists(path)||new FileInfo(path).Length!=Convert.ToInt64(row["bytes"])||Hash(path)!=Convert.ToString(row["sha256"]))throw new InvalidDataException("文件核验失败："+row["path"]);
-            count++;
-        }
+            Interlocked.Increment(ref count);
+        });
         return count;
     }
     static void CreateShortcut(string root) {

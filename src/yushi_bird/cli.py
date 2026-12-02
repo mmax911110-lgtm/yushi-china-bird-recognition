@@ -7,10 +7,13 @@ import os
 from pathlib import Path, PurePosixPath
 import platform
 import shutil
+import stat
 import subprocess
 import sys
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
+import threading
 from . import __version__
 
 REPO = 'mmax911110-lgtm/yushi-china-bird-recognition'
@@ -128,10 +131,25 @@ def install(home,cache,accept_terms=False,local_files=None):
 def verify_installation(home):
     home=Path(home).resolve()
     manifest=json.loads((home/'package_manifest.json').read_text(encoding='utf-8'))
-    for row in manifest['files']:
-        rel=PurePosixPath(row['path']);path=(home/Path(*rel.parts)).resolve()
-        if not path.is_relative_to(home) or not path.is_file() or path.stat().st_size!=row['bytes'] or digest(path)!=row['sha256']:
+    parents={'.':home}
+    parent_lock=threading.Lock()
+    def verify_row(row):
+        rel=PurePosixPath(row['path'])
+        if rel.is_absolute() or '..' in rel.parts or '\\' in row['path'] or ':' in row['path']:raise ValueError('Unsafe manifest path')
+        parent_key=str(rel.parent)
+        if parent_key not in parents:
+            parent=(home/Path(*rel.parent.parts)).resolve()
+            if not parent.is_relative_to(home):raise ValueError('Installed directory escaped root: '+row['path'])
+            with parent_lock:parents[parent_key]=parent
+        path=parents[parent_key]/rel.name
+        if path.is_symlink():
+            path=path.resolve()
+            if not path.is_relative_to(home):raise ValueError('Installed link escaped root: '+row['path'])
+        info=path.stat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size!=row['bytes'] or digest(path)!=row['sha256']:
             raise ValueError('Installed file failed verification: '+row['path'])
+    with ThreadPoolExecutor(max_workers=4,thread_name_prefix='yushi-verify') as pool:
+        for _ in pool.map(verify_row,manifest['files']):pass
     return len(manifest['files'])
 
 
