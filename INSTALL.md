@@ -4,13 +4,34 @@ Windows 10/11 64 位。建议使用 NVIDIA 显卡；没有可用显卡时可以�
 
 ## 推荐：图形安装器
 
-1. 在 [v1.2.0 发布页](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0) 下载 `Yushi-1.2.0-Setup.exe`。
-2. 打开安装器，阅读使用条款，选择新的安装目录，开始下载安装。
-3. 安装器校验 SHA-256，解压后核验文件。完成后可打开羽识。
+**[点击这里直接下载 Windows 安装器：Yushi-1.2.0-Setup.exe](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/download/v1.2.0/Yushi-1.2.0-Setup.exe)**
 
-安装器没有代码签名证书；请核对本仓库发布来源与发布页的 SHA-256。不要关闭系统安全保护。下载完整运行文件需要数 GiB，安装和临时解压建议预留至少 20 GiB。运行库包含 Python 和 CUDA 用户态组件，不安装或修改 NVIDIA 驱动。首次启动识别模型较慢。
+第一次安装按下面操作即可，无需另外安装 Python 或使用命令行。
 
-离线安装：下载发布页的 JSON 清单和全部 `.zip.partNNN` 分卷，放在安装器旁；安装器优先使用并校验本地分卷。不需要将分卷逐个解压。
+1. **下载安装器。** 点击上方链接，将文件保存到电脑，例如 `E:\Downloads\Yushi`。如果从 [v1.2.0 发布页](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0) 下载，向下找到 **Assets**，若列表收起就点击展开，然后点击 `Yushi-1.2.0-Setup.exe`。`Source code (zip)` 和 `Source code (tar.gz)` 是开发源码；安装完整软件请选择 `.exe`。
+2. **打开安装器。** 双击下载的 `Yushi-1.2.0-Setup.exe`。这个文件很小，因为它会在下一步联网下载完整软件和模型。
+3. **选择安装位置。** 在“安装到新的空目录”一栏填入 `E:\Apps\Yushi-1.2.0`，也可以通过“浏览…”选择位置。目标磁盘建议至少有 **25 GiB 可用空间**；安装器默认位置在 C 盘，C 盘空间不足时请主动改到 E 盘。目标目录必须不存在或为空。
+4. **开始安装。** 阅读条款后，勾选“我已阅读使用条款…”，保留“安装后创建桌面快捷方式”，点击 **“开始安装”**。保持联网，等待约 **5.2 GiB** 的完整文件下载、解压及校验结束。解压后的程序约 **8.8 GiB**，25 GiB 的建议空间还包含下载和解压期间的临时文件。
+5. **打开软件。** 出现“安装完成。所有程序文件已通过 SHA-256 核验。”后，点击 **“打开羽识”**。以后可通过桌面快捷方式打开。首次加载识别模型需要一些时间。
+
+安装器没有代码签名证书；请核对本仓库发布来源与发布页的 SHA-256。不要关闭系统安全保护。运行库包含 Python 和 CUDA 用户态组件，不安装或修改 NVIDIA 驱动。
+
+### 自动下载失败时：手动下载后离线安装
+
+在同一个 [v1.2.0 发布页](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0) 的 **Assets** 中，将下面 **8 个文件**保存到同一个文件夹，例如 `E:\Downloads\Yushi`：
+
+```text
+Yushi-1.2.0-Setup.exe
+yushi-bird-1.2.0-windows-nvidia.json
+yushi-bird-1.2.0-windows-nvidia.zip.part001
+yushi-bird-1.2.0-windows-nvidia.zip.part002
+yushi-bird-1.2.0-windows-nvidia.zip.part003
+yushi-bird-1.2.0-windows-nvidia.zip.part004
+yushi-bird-1.2.0-windows-nvidia.zip.part005
+yushi-bird-1.2.0-windows-nvidia.zip.part006
+```
+
+等全部下载完成，保持文件名不变，再双击同文件夹里的 `.exe`，按上面第 3–5 步安装。安装器会优先使用并校验本地分卷，自动合并和解压；无需手动解压任何一个 `.partNNN` 文件。
 
 ## pip：安装发布的 wheel
 

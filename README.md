@@ -19,9 +19,14 @@ This repository contains the application source modules, installer/launcher, exe
 
 ## Install v1.2.0
 
-**[Download the Windows installer](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0)** · **[Installation guide / 安装指南](INSTALL.md)**
+**[Download the Windows installer (.exe)](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/download/v1.2.0/Yushi-1.2.0-Setup.exe)** · **[Release page / Assets](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0)** · **[Step-by-step installation guide / 安装指南](INSTALL.md)**
 
-Windows x64 users can run `Yushi-1.2.0-Setup.exe`. It guides folder selection, downloads the complete runtime/model volumes, verifies SHA-256, and preserves existing installation folders and observation data. No separate Python installation is required for the graphical installer.
+1. Download `Yushi-1.2.0-Setup.exe` using the direct link above. On the release page, expand **Assets** and select this `.exe`; the `Source code` archives are for development.
+2. Double-click the installer. Choose a new empty folder such as `E:\Apps\Yushi-1.2.0`, with at least **25 GiB** free on its drive. The default location is on C:, so change it if space is limited.
+3. Read and accept the terms, then click **开始安装** (Start installation). Keep the computer online while it downloads approximately **5.2 GiB**, extracts the application, and verifies SHA-256.
+4. Click **打开羽识** (Open Yushi) when installation finishes. Use the desktop shortcut for later launches. No separate Python installation is required.
+
+The small `.exe` downloads the full runtime and models. It requires a new empty destination to preserve existing installation folders and observation data. Manual offline download instructions are in [INSTALL.md](INSTALL.md).
 
 For Python 3.11+ users, the released wheel installs a small launcher:
 
@@ -31,7 +36,7 @@ yushi-bird install --home "E:\Apps\Yushi-1.2.0"
 yushi-bird gui --home "E:\Apps\Yushi-1.2.0"
 ```
 
-This is a GitHub Release wheel, not a PyPI publication. The wheel contains the installer/launcher; `yushi-bird install` downloads the multi-GiB desktop application separately. Existing complete NVIDIA installations can be launched with `yushi-bird gui --home PATH` without downloading again. Keep at least 20 GiB free for installation. Offline installation is supported with all release volumes beside the graphical installer or `--local-files` for the pip tool. See [INSTALL.md](INSTALL.md).
+This is a GitHub Release wheel, not a PyPI publication. The wheel contains the installer/launcher; `yushi-bird install` downloads the multi-GiB desktop application separately. Existing complete NVIDIA installations can be launched with `yushi-bird gui --home PATH` without downloading again. Keep at least 25 GiB free for installation. Offline installation is supported with all release volumes beside the graphical installer or `--local-files` for the pip tool. See [INSTALL.md](INSTALL.md).
 
 Version 1.2.0 adds prominent guide/archive/audio navigation, **1,343 species reference images**, and **833 species reference recordings with matching spectrograms**, while preserving the fourth-version detector and the existing dual-BioCLIP classifiers. Coverage counts are not recognition accuracy. Photo and sound results stay separate. Personal recognition images, crops, JSON results, databases and caches are excluded from Git and release assets. Media attribution and license metadata accompany the distributed field guide.
 

@@ -19,9 +19,17 @@ v1.2.0 版本引用 DOI：[10.5281/zenodo.24748606](https://doi.org/10.5281/zeno
 
 ## 安装 v1.2.0
 
-**[下载 Windows 安装器](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0)** · **[完整安装指南](INSTALL.md)**
+**[直接下载 Windows 安装器（.exe）](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/download/v1.2.0/Yushi-1.2.0-Setup.exe)** · **[发布页 / Assets](https://github.com/mmax911110-lgtm/yushi-china-bird-recognition/releases/tag/v1.2.0)** · **[完整安装指南](INSTALL.md)**
 
-打开 `Yushi-1.2.0-Setup.exe`，按向导选择新的空目录即可下载安装、校验和启动；不需要另装 Python。建议预留至少20 GiB。已有完整 NVIDIA 文件夹的用户可以继续使用，安装不会覆盖旧目录或个人档案。
+第一次使用，按下面 5 步操作，无需另外安装 Python：
+
+1. 点击上面的“直接下载 Windows 安装器”，保存 `Yushi-1.2.0-Setup.exe`。若从发布页下载，向下找到并展开 **Assets**，选择这个 `.exe` 文件。
+2. 双击下载的 `.exe` 打开安装向导。安装器本身很小，完整程序与模型由它继续下载。
+3. 将安装位置改为新的空目录，例如 `E:\Apps\Yushi-1.2.0`。该盘建议至少剩余 **25 GiB**；默认路径在 C 盘，空间不足时请改到 E 盘。
+4. 阅读并勾选使用条款，点击 **“开始安装”**，保持联网，等待约 **5.2 GiB** 的文件下载、解压和校验。
+5. 完成后点击 **“打开羽识”**。以后可通过桌面快捷方式启动。
+
+发布页里的 `Source code` 是开发源码，安装软件请选择上述 `.exe`。自动下载失败时，可按[完整安装指南](INSTALL.md)手动下载全部分卷后离线安装。已有完整 NVIDIA 文件夹的用户可以继续使用，安装不会覆盖旧目录或个人档案。
 
 已有 Python 3.11+ 时，可直接用 pip 安装 GitHub 发布的 wheel：
 
